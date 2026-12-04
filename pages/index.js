@@ -8,6 +8,7 @@ export default function PublicAds() {
   const [whatsappNumber, setWhatsappNumber] = useState("96170000000");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("الكل");
+  const [sortBy, setSortBy] = useState("newest"); // newest, priceLow, priceHigh
 
   const categories = ['الكل', 'سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى'];
 
@@ -43,7 +44,7 @@ export default function PublicAds() {
     const shareData = {
       title: ad.title,
       text: `شوف هالإعلان: ${ad.title} بسعر $${ad.price}`,
-      url: window.location.href
+      url: window.location.origin // عشان يشارك الموقع الأساسي
     };
     try {
       if (navigator.share) {
@@ -57,12 +58,19 @@ export default function PublicAds() {
     }
   };
 
-  const filteredAds = ads.filter(ad => {
+  let filteredAds = ads.filter(ad => {
     const matchesSearch = ad.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || 
                           ad.location.toLowerCase().includes(searchTerm.trim().toLowerCase());
     const matchesCategory = selectedCategory === 'الكل' || ad.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
+
+  // Sorting Logic
+  if (sortBy === 'priceLow') {
+    filteredAds.sort((a, b) => a.price - b.price);
+  } else if (sortBy === 'priceHigh') {
+    filteredAds.sort((a, b) => b.price - a.price);
+  }
 
   if (loading) return (
     <div style={{ backgroundColor: '#09090b', color: 'white', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column', gap: '20px' }}>
@@ -108,15 +116,22 @@ export default function PublicAds() {
         .sold-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 20; backdrop-filter: blur(2px); }
         .sold-text { border: 4px solid #ef4444; color: #ef4444; font-size: 2.5rem; font-weight: 900; padding: 10px 30px; transform: rotate(-15deg); border-radius: 10px; letter-spacing: 2px; text-shadow: 0 0 10px rgba(0,0,0,0.8); }
         
-        ::-webkit-scrollbar { height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
+        .sort-select { background: rgba(0,0,0,0.4); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 8px 15px; border-radius: 20px; font-family: 'Cairo'; outline: none; cursor: pointer; }
+        .sort-select option { background: #18181b; }
       `}</style>
 
       <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-        <h1 style={{ margin: 0, fontSize: '2.5rem', fontWeight: '900', background: '-webkit-linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
-          سوق الإعلانات
-        </h1>
+        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: '600px', alignItems: 'center' }}>
+          <h1 style={{ margin: 0, fontSize: '2.2rem', fontWeight: '900', background: '-webkit-linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
+            سوق الإعلانات
+          </h1>
+          
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="sort-select">
+            <option value="newest">الأحدث</option>
+            <option value="priceLow">الأرخص</option>
+            <option value="priceHigh">الأغلى</option>
+          </select>
+        </div>
         
         <div style={{ position: 'relative', width: '100%', maxWidth: '600px' }}>
           <input 

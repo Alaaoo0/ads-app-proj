@@ -133,6 +133,11 @@ export default function Admin() {
     );
   }
 
+  // Stats Calculation
+  const totalAds = ads.length;
+  const availableAds = ads.filter(a => a.status !== 'sold').length;
+  const soldAds = ads.filter(a => a.status === 'sold').length;
+
   return (
     <div style={{ padding: '40px', backgroundColor: '#0f172a', color: 'white', minHeight: '100vh', fontFamily: 'system-ui, sans-serif' }} dir="rtl">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', borderBottom: '1px solid #1e293b', paddingBottom: '15px' }}>
@@ -140,6 +145,22 @@ export default function Admin() {
         <div style={{ display: 'flex', gap: '10px' }}>
           <a href="/" style={{ padding: '10px 20px', borderRadius: '8px', textDecoration: 'none', backgroundColor: '#334155', color: 'white', fontWeight: 'bold' }}>الموقع</a>
           <button onClick={handleLogout} style={{ padding: '10px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#ef4444', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>تسجيل خروج</button>
+        </div>
+      </div>
+
+      {/* Stats Bar */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
+        <div style={{ backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155', textAlign: 'center' }}>
+          <h3 style={{ margin: '0 0 10px 0', color: '#94a3b8', fontSize: '1rem' }}>إجمالي الإعلانات</h3>
+          <p style={{ margin: 0, fontSize: '2.5rem', fontWeight: '900', color: '#3b82f6' }}>{totalAds}</p>
+        </div>
+        <div style={{ backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155', textAlign: 'center' }}>
+          <h3 style={{ margin: '0 0 10px 0', color: '#94a3b8', fontSize: '1rem' }}>إعلانات متاحة</h3>
+          <p style={{ margin: 0, fontSize: '2.5rem', fontWeight: '900', color: '#10b981' }}>{availableAds}</p>
+        </div>
+        <div style={{ backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155', textAlign: 'center' }}>
+          <h3 style={{ margin: '0 0 10px 0', color: '#94a3b8', fontSize: '1rem' }}>تم بيعها</h3>
+          <p style={{ margin: 0, fontSize: '2.5rem', fontWeight: '900', color: '#ef4444' }}>{soldAds}</p>
         </div>
       </div>
 
@@ -203,7 +224,7 @@ export default function Admin() {
                 </div>
                 <div style={{ display: 'flex', gap: '5px' }}>
                   <button onClick={() => handleMarkSold(ad.id, ad.status)} style={{ padding: '8px 15px', borderRadius: '8px', border: 'none', backgroundColor: ad.status === 'sold' ? '#3b82f6' : 'rgba(245, 158, 11, 0.2)', color: ad.status === 'sold' ? 'white' : '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>
-                    {ad.status === 'sold' ? 'إرجاع للبيع' : 'تم البيع'}
+                    {ad.status === 'sold' ? 'إرجاع' : 'تم البيع'}
                   </button>
                   <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>
                     حذف
