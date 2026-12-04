@@ -9,19 +9,17 @@ export default function Admin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   
-  // Settings State
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
-  // Ad Form States
   const [adTitle, setAdTitle] = useState('');
   const [adDesc, setAdDesc] = useState('');
   const [adPrice, setAdPrice] = useState('');
   const [adLocation, setAdLocation] = useState('');
-  const [adImage, setAdImage] = useState('');
+  const [adMediaUrl, setAdMediaUrl] = useState('');
+  const [adMediaType, setAdMediaType] = useState('image'); // 'image' or 'video'
   const [isSavingAd, setIsSavingAd] = useState(false);
 
-  // Ads List State
   const [ads, setAds] = useState([]);
 
   useEffect(() => {
@@ -34,13 +32,11 @@ export default function Admin() {
   useEffect(() => {
     if (!user) return;
     
-    // جلب الإعلانات
     const q = query(collection(db, "ads"), orderBy("createdAt", "desc"));
     const unsubscribeAds = onSnapshot(q, (snapshot) => {
       setAds(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
 
-    // جلب الإعدادات (رقم الواتساب)
     const fetchSettings = async () => {
       const docRef = doc(db, "settings", "app");
       const docSnap = await getDoc(docRef);
@@ -79,20 +75,23 @@ export default function Admin() {
   const handleAddAd = async (e) => {
     e.preventDefault();
     setIsSavingAd(true);
+
     try {
       await addDoc(collection(db, "ads"), {
         title: adTitle,
         description: adDesc,
         price: Number(adPrice),
         location: adLocation,
-        imageUrl: adImage,
+        mediaUrl: adMediaUrl,
+        mediaType: adMediaType,
         status: 'available',
         createdAt: serverTimestamp()
       });
+      
       alert('تم حفظ الإعلان بنجاح يا boss man!');
-      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdImage('');
+      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrl(''); setAdMediaType('image');
     } catch (err) {
-      alert('خطأ بالحفظ: ' + err.message);
+      alert('خطأ: ' + err.message);
     }
     setIsSavingAd(false);
   };
@@ -134,13 +133,10 @@ export default function Admin() {
 
       <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
         
-        {/* Settings & Add Ad */}
         <div style={{ flex: '1', minWidth: '300px', display: 'flex', flexDirection: 'column', gap: '30px' }}>
           
-          {/* Settings Form */}
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
             <h2 style={{ marginTop: 0, color: '#f59e0b' }}>⚙️ إعدادات الواتساب</h2>
-            <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '15px' }}>هذا الرقم سيظهر للعالم للتواصل معك.</p>
             <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
               <input type="text" placeholder="مثلاً: 96170123456" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
               <button type="submit" disabled={isSavingSettings} style={{ padding: '10px', borderRadius: '8px', border: 'none', backgroundColor: '#f59e0b', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>
@@ -149,7 +145,6 @@ export default function Admin() {
             </form>
           </div>
 
-          {/* Add Ad Form */}
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
             <h2 style={{ marginTop: 0 }}>إضافة إعلان جديد</h2>
             <form onSubmit={handleAddAd} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
@@ -159,8 +154,16 @@ export default function Admin() {
                 <input type="number" placeholder="السعر ($)" value={adPrice} onChange={(e) => setAdPrice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
                 <input type="text" placeholder="الموقع" value={adLocation} onChange={(e) => setAdLocation(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
               </div>
-              <input type="url" placeholder="رابط الصورة المباشر (URL)" value={adImage} onChange={(e) => setAdImage(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
-              <button type="submit" disabled={isSavingAd} style={{ padding: '12px', borderRadius: '8px', border: 'none', backgroundColor: '#10b981', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>
+              
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <select value={adMediaType} onChange={(e) => setAdMediaType(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', width: '120px' }}>
+                  <option value="image">صورة</option>
+                  <option value="video">فيديو</option>
+                </select>
+                <input type="url" placeholder="رابط الصورة أو الفيديو المباشر" value={adMediaUrl} onChange={(e) => setAdMediaUrl(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
+              </div>
+
+              <button type="submit" disabled={isSavingAd} style={{ padding: '12px', borderRadius: '8px', border: 'none', backgroundColor: isSavingAd ? '#666' : '#10b981', color: 'white', cursor: isSavingAd ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}>
                 {isSavingAd ? 'جاري الحفظ...' : 'حفظ الإعلان'}
               </button>
             </form>
@@ -168,7 +171,6 @@ export default function Admin() {
 
         </div>
 
-        {/* Ads List */}
         <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', flex: '1', minWidth: '300px', border: '1px solid #334155' }}>
           <h2 style={{ marginTop: 0 }}>الإعلانات الحالية ({ads.length})</h2>
           {ads.length === 0 ? <p style={{ color: '#94a3b8' }}>ما في إعلانات بعد.</p> : null}
@@ -179,7 +181,7 @@ export default function Admin() {
                   <h3 style={{ margin: '0 0 5px 0' }}>{ad.title}</h3>
                   <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price}</p>
                 </div>
-                <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 15px', borderRadius: '8px', border: 'none', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold', border: '1px solid #ef4444' }}>
+                <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>
                   حذف
                 </button>
               </div>
