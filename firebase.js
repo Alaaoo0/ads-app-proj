@@ -4,7 +4,7 @@ import { getAuth } from "firebase/auth";
 import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD4jwpmNWTb_VLs2XbsoyElKAWvxWd0b1Q",
+  apiKey: "AIzaSyD4jwpmNWTb_Vls2XbsoyEIKAWvxWd0b1Q",
   authDomain: "ads-app-proj.firebaseapp.com",
   projectId: "ads-app-proj",
   storageBucket: "ads-app-proj.firebasestorage.app",
