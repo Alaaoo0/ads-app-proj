@@ -32,13 +32,13 @@ export default function PublicAds() {
   };
 
   const handleGeneralContact = () => {
-    const text = "مرحبا يا أدمن، بدي أنزل إعلان عندكم بالتطبيق.";
+    const text = "مرحبا، بدي أنزل إعلان عندكم بالتطبيق.";
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const filteredAds = ads.filter(ad => 
-    ad.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    ad.location.toLowerCase().includes(searchTerm.toLowerCase())
+    ad.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || 
+    ad.location.toLowerCase().includes(searchTerm.trim().toLowerCase())
   );
 
   if (loading) return (
@@ -75,10 +75,20 @@ export default function PublicAds() {
         .badge { position: absolute; top: 15px; right: 15px; padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; backdrop-filter: blur(10px); z-index: 10; }
         .search-input { transition: all 0.3s ease; }
         .search-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 15px rgba(59, 130, 246, 0.2); background: rgba(24, 24, 27, 0.9); }
+        
+        .category-chip { transition: all 0.3s ease; cursor: pointer; white-space: nowrap; }
+        .category-chip:hover { background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.5); color: #60a5fa; }
+        
+        .clear-btn { cursor: pointer; transition: color 0.2s; }
+        .clear-btn:hover { color: #fff !important; }
+        
+        ::-webkit-scrollbar { height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
       `}</style>
 
       {/* Header */}
-      <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+      <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
         <h1 style={{ margin: 0, fontSize: '2.5rem', fontWeight: '900', background: '-webkit-linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
           سوق الإعلانات
         </h1>
@@ -90,9 +100,22 @@ export default function PublicAds() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
-            style={{ width: '100%', padding: '15px 50px 15px 20px', borderRadius: '50px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.4)', color: 'white', fontSize: '1rem', boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '15px 50px 15px 50px', borderRadius: '50px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.4)', color: 'white', fontSize: '1rem', boxSizing: 'border-box' }}
           />
           <svg style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: '#71717a' }} width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          
+          {searchTerm && (
+            <svg onClick={() => setSearchTerm('')} className="clear-btn" style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: '#71717a', width: '20px', height: '20px' }} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+          )}
+        </div>
+
+        {/* Categories */}
+        <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', width: '100%', maxWidth: '600px', paddingBottom: '5px' }}>
+          {['الكل', 'سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى'].map(cat => (
+            <div key={cat} className="category-chip" style={{ padding: '8px 16px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.9rem', color: '#a1a1aa', backgroundColor: 'rgba(255,255,255,0.05)' }}>
+              {cat}
+            </div>
+          ))}
         </div>
       </header>
 
@@ -101,8 +124,8 @@ export default function PublicAds() {
         {filteredAds.length === 0 ? (
           <div style={{ textAlign: 'center', gridColumn: '1/-1', padding: '50px 0', color: '#a1a1aa' }}>
             <svg width="60" height="60" fill="none" stroke="currentColor" strokeWidth="1" viewBox="0 0 24 24" style={{ margin: '0 auto 20px', display: 'block' }}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            <h3 style={{ fontSize: '1.5rem', margin: '0 0 10px 0' }}>ما في نتائج مطابقة</h3>
-            <p>جرب تدور على شي تاني يا boss man.</p>
+            <h3 style={{ fontSize: '1.5rem', margin: '0 0 10px 0', color: '#e4e4e7' }}>ما في نتائج مطابقة</h3>
+            <p style={{ margin: 0 }}>جرب تدور على كلمات مفتاحية تانية.</p>
           </div>
         ) : null}
 
