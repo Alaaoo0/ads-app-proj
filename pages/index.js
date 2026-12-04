@@ -8,16 +8,18 @@ export default function PublicAds() {
   const [whatsappNumber, setWhatsappNumber] = useState("96170000000");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("الكل");
-  const [sortBy, setSortBy] = useState("newest"); // newest, priceLow, priceHigh
-
-  const categories = ['الكل', 'سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى'];
+  const [sortBy, setSortBy] = useState("newest");
+  
+  // جلب الأقسام الافتراضية، وبتتحدث من الداتابيز
+  const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
 
   useEffect(() => {
     const fetchSettings = async () => {
       const docRef = doc(db, "settings", "app");
       const docSnap = await getDoc(docRef);
-      if (docSnap.exists() && docSnap.data().whatsappNumber) {
-        setWhatsappNumber(docSnap.data().whatsappNumber);
+      if (docSnap.exists()) {
+        if (docSnap.data().whatsappNumber) setWhatsappNumber(docSnap.data().whatsappNumber);
+        if (docSnap.data().categories) setCategories(docSnap.data().categories);
       }
     };
     fetchSettings();
@@ -44,7 +46,7 @@ export default function PublicAds() {
     const shareData = {
       title: ad.title,
       text: `شوف هالإعلان: ${ad.title} بسعر $${ad.price}`,
-      url: window.location.origin // عشان يشارك الموقع الأساسي
+      url: window.location.origin
     };
     try {
       if (navigator.share) {
@@ -65,7 +67,6 @@ export default function PublicAds() {
     return matchesSearch && matchesCategory;
   });
 
-  // Sorting Logic
   if (sortBy === 'priceLow') {
     filteredAds.sort((a, b) => a.price - b.price);
   } else if (sortBy === 'priceHigh') {
@@ -150,7 +151,8 @@ export default function PublicAds() {
         </div>
 
         <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', width: '100%', maxWidth: '600px', paddingBottom: '5px' }}>
-          {categories.map(cat => (
+          {/* زر "الكل" ثابت + الأقسام الديناميكية */}
+          {['الكل', ...categories].map(cat => (
             <div 
               key={cat} 
               onClick={() => setSelectedCategory(cat)}

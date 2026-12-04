@@ -12,6 +12,11 @@ export default function Admin() {
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
+  // Category Management States
+  const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
+  const [newCategory, setNewCategory] = useState('');
+
+  // Ad Form States
   const [adTitle, setAdTitle] = useState('');
   const [adDesc, setAdDesc] = useState('');
   const [adPrice, setAdPrice] = useState('');
@@ -43,6 +48,10 @@ export default function Admin() {
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         setWhatsappNumber(docSnap.data().whatsappNumber || '');
+        if (docSnap.data().categories) {
+          setCategories(docSnap.data().categories);
+          setAdCategory(docSnap.data().categories[0] || 'أخرى');
+        }
       }
     };
     fetchSettings();
@@ -65,12 +74,38 @@ export default function Admin() {
     e.preventDefault();
     setIsSavingSettings(true);
     try {
-      await setDoc(doc(db, "settings", "app"), { whatsappNumber });
+      await setDoc(doc(db, "settings", "app"), { whatsappNumber }, { merge: true });
       alert('تم حفظ رقم الواتساب بنجاح يا boss man!');
     } catch (err) {
       alert('خطأ بالحفظ: ' + err.message);
     }
     setIsSavingSettings(false);
+  };
+
+  const handleAddCategory = async (e) => {
+    e.preventDefault();
+    if (!newCategory.trim()) return;
+    if (categories.includes(newCategory.trim())) return alert('هذا القسم موجود مسبقاً!');
+    
+    const updatedCats = [...categories, newCategory.trim()];
+    try {
+      await setDoc(doc(db, "settings", "app"), { categories: updatedCats }, { merge: true });
+      setCategories(updatedCats);
+      setNewCategory('');
+    } catch (err) {
+      alert('خطأ: ' + err.message);
+    }
+  };
+
+  const handleDeleteCategory = async (catToDelete) => {
+    const updatedCats = categories.filter(c => c !== catToDelete);
+    try {
+      await setDoc(doc(db, "settings", "app"), { categories: updatedCats }, { merge: true });
+      setCategories(updatedCats);
+      if (adCategory === catToDelete) setAdCategory(updatedCats[0] || '');
+    } catch (err) {
+      alert('خطأ: ' + err.message);
+    }
   };
 
   const handleAddAd = async (e) => {
@@ -91,7 +126,7 @@ export default function Admin() {
       });
       
       alert('تم حفظ الإعلان بنجاح يا boss man!');
-      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrl(''); setAdMediaType('image'); setAdCategory('إلكترونيات');
+      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrl(''); setAdMediaType('image');
     } catch (err) {
       alert('خطأ: ' + err.message);
     }
@@ -133,7 +168,6 @@ export default function Admin() {
     );
   }
 
-  // Stats Calculation
   const totalAds = ads.length;
   const availableAds = ads.filter(a => a.status !== 'sold').length;
   const soldAds = ads.filter(a => a.status === 'sold').length;
@@ -148,7 +182,6 @@ export default function Admin() {
         </div>
       </div>
 
-      {/* Stats Bar */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '30px' }}>
         <div style={{ backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155', textAlign: 'center' }}>
           <h3 style={{ margin: '0 0 10px 0', color: '#94a3b8', fontSize: '1rem' }}>إجمالي الإعلانات</h3>
@@ -178,6 +211,23 @@ export default function Admin() {
             </form>
           </div>
 
+          {/* إدارة الأقسام */}
+          <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
+            <h2 style={{ marginTop: 0, color: '#8b5cf6' }}>📁 إدارة الأقسام</h2>
+            <form onSubmit={handleAddCategory} style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+              <input type="text" placeholder="اسم القسم الجديد..." value={newCategory} onChange={(e) => setNewCategory(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} />
+              <button type="submit" style={{ padding: '12px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#8b5cf6', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>إضافة</button>
+            </form>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              {categories.map(cat => (
+                <div key={cat} style={{ backgroundColor: '#0f172a', padding: '8px 15px', borderRadius: '20px', border: '1px solid #334155', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span>{cat}</span>
+                  <button onClick={() => handleDeleteCategory(cat)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold', fontSize: '1.2rem', padding: 0 }}>×</button>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
             <h2 style={{ marginTop: 0 }}>إضافة إعلان جديد</h2>
             <form onSubmit={handleAddAd} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
@@ -189,11 +239,9 @@ export default function Admin() {
               </div>
 
               <select value={adCategory} onChange={(e) => setAdCategory(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required>
-                <option value="سيارات">سيارات</option>
-                <option value="إلكترونيات">إلكترونيات</option>
-                <option value="عقارات">عقارات</option>
-                <option value="أثاث">أثاث</option>
-                <option value="أخرى">أخرى</option>
+                {categories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
               </select>
               
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
