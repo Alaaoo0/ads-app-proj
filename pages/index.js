@@ -1,0 +1,1 @@
+export default function Home() { return ( <div style={{ padding: "50px", textAlign: "center", fontFamily: "sans-serif" }}> <h1>لوحة تحكم الإعلانات</h1> <p>مرحبا يا boss man، اللوحة شغالة تمام.</p> </div> ); }
