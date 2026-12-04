@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { db } from '../firebase';
-import { collection, onSnapshot, query, orderBy, doc, getDoc } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, doc, getDoc, updateDoc, increment } from 'firebase/firestore';
 
 export default function PublicAds() {
   const [ads, setAds] = useState([]);
@@ -11,8 +11,12 @@ export default function PublicAds() {
   const [sortBy, setSortBy] = useState("newest");
   
   const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
+  const [favorites, setFavorites] = useState([]);
 
   useEffect(() => {
+    const savedFavs = JSON.parse(localStorage.getItem('fav_ads') || '[]');
+    setFavorites(savedFavs);
+
     const fetchSettings = async () => {
       const docRef = doc(db, "settings", "app");
       const docSnap = await getDoc(docRef);
@@ -31,7 +35,28 @@ export default function PublicAds() {
     return () => unsubscribe();
   }, []);
 
-  const handleWhatsApp = (adTitle, adId) => {
+  const toggleFavorite = (id) => {
+    let newFavs;
+    if (favorites.includes(id)) {
+      newFavs = favorites.filter(favId => favId !== id);
+    } else {
+      newFavs = [...favorites, id];
+    }
+    setFavorites(newFavs);
+    localStorage.setItem('fav_ads', JSON.stringify(newFavs));
+  };
+
+  const handleAdClick = async (adId) => {
+    try {
+      const adRef = doc(db, "ads", adId);
+      await updateDoc(adRef, { views: increment(1) });
+    } catch (error) {
+      console.log("Error updating views", error);
+    }
+  };
+
+  const handleWhatsApp = async (adTitle, adId) => {
+    handleAdClick(adId);
     const text = `مرحبا، بدي أستفسر عن: ${adTitle} — رقم الإعلان: ${adId}`;
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
@@ -42,10 +67,11 @@ export default function PublicAds() {
   };
 
   const handleShare = async (ad) => {
+    handleAdClick(ad.id);
     const shareData = {
       title: ad.title,
       text: `شوف هالإعلان: ${ad.title} بسعر $${ad.price}`,
-      url: window.location.origin
+      url: `${window.location.origin}?ad=${ad.id}`
     };
     try {
       if (navigator.share) {
@@ -63,7 +89,8 @@ export default function PublicAds() {
     const matchesSearch = ad.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || 
                           ad.location.toLowerCase().includes(searchTerm.trim().toLowerCase());
     const matchesCategory = selectedCategory === 'الكل' || ad.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+    const matchesFav = selectedCategory !== 'المفضلة' || favorites.includes(ad.id);
+    return matchesSearch && matchesCategory && matchesFav;
   });
 
   if (sortBy === 'priceLow') {
@@ -82,24 +109,15 @@ export default function PublicAds() {
   return (
     <div style={{ minHeight: '100vh', color: 'white', fontFamily: "'Cairo', system-ui, sans-serif", paddingBottom: '120px', position: 'relative' }} dir="rtl">
       
-      {/* الخلفية الفخمة */}
       <div style={{
-        position: 'fixed',
-        top: 0, left: 0, right: 0, bottom: 0,
+        position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
         backgroundImage: 'url(https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop)', 
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        zIndex: -2
+        backgroundSize: 'cover', backgroundPosition: 'center', zIndex: -2
       }}></div>
       
-      {/* طبقة تعتيم فوق الصورة عشان الكلام يبين */}
       <div style={{
-        position: 'fixed',
-        top: 0, left: 0, right: 0, bottom: 0,
-        backgroundColor: 'rgba(9, 9, 11, 0.85)', // تعتيم عالي
-        backdropFilter: 'blur(8px)', // غبش فخم
-        WebkitBackdropFilter: 'blur(8px)',
-        zIndex: -1
+        position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+        backgroundColor: 'rgba(9, 9, 11, 0.85)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', zIndex: -1
       }}></div>
 
       <style>{`
@@ -138,6 +156,9 @@ export default function PublicAds() {
         
         .sort-select { background: rgba(0,0,0,0.4); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 8px 15px; border-radius: 20px; font-family: 'Cairo'; outline: none; cursor: pointer; }
         .sort-select option { background: #18181b; }
+        
+        .fav-btn { position: absolute; top: 15px; left: 15px; z-index: 30; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: all 0.3s; backdrop-filter: blur(5px); }
+        .fav-btn:hover { transform: scale(1.1); background: rgba(0,0,0,0.8); }
       `}</style>
 
       <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
@@ -170,6 +191,22 @@ export default function PublicAds() {
         </div>
 
         <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', width: '100%', maxWidth: '600px', paddingBottom: '5px' }}>
+          <div 
+            onClick={() => setSelectedCategory('المفضلة')}
+            className="category-chip" 
+            style={{ 
+              padding: '8px 16px', 
+              borderRadius: '20px', 
+              border: selectedCategory === 'المفضلة' ? '1px solid #ef4444' : '1px solid rgba(255,255,255,0.2)', 
+              fontSize: '0.9rem', 
+              color: selectedCategory === 'المفضلة' ? '#f87171' : '#d4d4d8', 
+              backgroundColor: selectedCategory === 'المفضلة' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(0,0,0,0.4)',
+              display: 'flex', alignItems: 'center', gap: '5px'
+            }}
+          >
+            ❤️ المفضلة
+          </div>
+
           {['الكل', ...categories].map(cat => (
             <div 
               key={cat} 
@@ -201,14 +238,20 @@ export default function PublicAds() {
 
         {filteredAds.map(ad => {
           const isSold = ad.status === 'sold';
+          const isFav = favorites.includes(ad.id);
+          
           return (
           <div key={ad.id} className="card glass" style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: isSold ? 0.7 : 1 }}>
             
-            <div style={{ position: 'relative', overflow: 'hidden', height: '240px' }}>
+            <div style={{ position: 'relative', overflow: 'hidden', height: '240px' }} onClick={() => handleAdClick(ad.id)}>
               <div className="badge" style={{ background: ad.mediaType === 'video' ? 'rgba(239, 68, 68, 0.9)' : 'rgba(59, 130, 246, 0.9)' }}>
                 {ad.mediaType === 'video' ? '🎥 فيديو' : '📸 صورة'}
               </div>
               
+              <div className="fav-btn" onClick={(e) => { e.stopPropagation(); toggleFavorite(ad.id); }}>
+                <svg width="24" height="24" fill={isFav ? "#ef4444" : "none"} stroke={isFav ? "#ef4444" : "white"} strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+              </div>
+
               {isSold && (
                 <div className="sold-overlay">
                   <div className="sold-text">تم البيع</div>
@@ -234,9 +277,15 @@ export default function PublicAds() {
               <p style={{ color: '#d4d4d8', margin: '0 0 15px 0', fontSize: '0.95rem', lineHeight: '1.5', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>{ad.description}</p>
               
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#a1a1aa', fontSize: '0.9rem', marginBottom: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                  {ad.location}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    {ad.location}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }} title="عدد المشاهدات">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    {ad.views || 0}
+                  </div>
                 </div>
                 {ad.category && <span style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '4px 10px', borderRadius: '10px', fontSize: '0.8rem', color: '#e4e4e7' }}>{ad.category}</span>}
               </div>
