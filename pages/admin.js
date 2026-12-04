@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../firebase';
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
-import { collection, addDoc, serverTimestamp, onSnapshot, query, orderBy, deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, onSnapshot, query, orderBy, deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 
 export default function Admin() {
   const [user, setUser] = useState(null);
@@ -18,7 +18,7 @@ export default function Admin() {
   const [adLocation, setAdLocation] = useState('');
   const [adMediaUrl, setAdMediaUrl] = useState('');
   const [adMediaType, setAdMediaType] = useState('image');
-  const [adCategory, setAdCategory] = useState('إلكترونيات'); // القسم الافتراضي
+  const [adCategory, setAdCategory] = useState('إلكترونيات');
   const [isSavingAd, setIsSavingAd] = useState(false);
 
   const [ads, setAds] = useState([]);
@@ -85,7 +85,7 @@ export default function Admin() {
         location: adLocation,
         mediaUrl: adMediaUrl,
         mediaType: adMediaType,
-        category: adCategory, // ضفنا القسم هون
+        category: adCategory,
         status: 'available',
         createdAt: serverTimestamp()
       });
@@ -96,6 +96,16 @@ export default function Admin() {
       alert('خطأ: ' + err.message);
     }
     setIsSavingAd(false);
+  };
+
+  const handleMarkSold = async (id, currentStatus) => {
+    try {
+      await updateDoc(doc(db, "ads", id), {
+        status: currentStatus === 'sold' ? 'available' : 'sold'
+      });
+    } catch (err) {
+      alert('خطأ: ' + err.message);
+    }
   };
 
   const handleDelete = async (id) => {
@@ -157,7 +167,6 @@ export default function Admin() {
                 <input type="text" placeholder="الموقع" value={adLocation} onChange={(e) => setAdLocation(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
               </div>
 
-              {/* حقل القسم الجديد */}
               <select value={adCategory} onChange={(e) => setAdCategory(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required>
                 <option value="سيارات">سيارات</option>
                 <option value="إلكترونيات">إلكترونيات</option>
@@ -189,12 +198,17 @@ export default function Admin() {
             {ads.map(ad => (
               <div key={ad.id} style={{ backgroundColor: '#0f172a', padding: '15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #334155' }}>
                 <div>
-                  <h3 style={{ margin: '0 0 5px 0' }}>{ad.title}</h3>
+                  <h3 style={{ margin: '0 0 5px 0', textDecoration: ad.status === 'sold' ? 'line-through' : 'none', opacity: ad.status === 'sold' ? 0.6 : 1 }}>{ad.title}</h3>
                   <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
                 </div>
-                <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>
-                  حذف
-                </button>
+                <div style={{ display: 'flex', gap: '5px' }}>
+                  <button onClick={() => handleMarkSold(ad.id, ad.status)} style={{ padding: '8px 15px', borderRadius: '8px', border: 'none', backgroundColor: ad.status === 'sold' ? '#3b82f6' : 'rgba(245, 158, 11, 0.2)', color: ad.status === 'sold' ? 'white' : '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>
+                    {ad.status === 'sold' ? 'إرجاع للبيع' : 'تم البيع'}
+                  </button>
+                  <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>
+                    حذف
+                  </button>
+                </div>
               </div>
             ))}
           </div>

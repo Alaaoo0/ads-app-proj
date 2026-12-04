@@ -39,12 +39,28 @@ export default function PublicAds() {
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
+  const handleShare = async (ad) => {
+    const shareData = {
+      title: ad.title,
+      text: `شوف هالإعلان: ${ad.title} بسعر $${ad.price}`,
+      url: window.location.href
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
+        alert('تم نسخ رابط الإعلان يا boss man!');
+      }
+    } catch (err) {
+      console.log('Error sharing', err);
+    }
+  };
+
   const filteredAds = ads.filter(ad => {
     const matchesSearch = ad.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || 
                           ad.location.toLowerCase().includes(searchTerm.trim().toLowerCase());
-    
     const matchesCategory = selectedCategory === 'الكل' || ad.category === selectedCategory;
-    
     return matchesSearch && matchesCategory;
   });
 
@@ -88,6 +104,9 @@ export default function PublicAds() {
         
         .clear-btn { cursor: pointer; transition: color 0.2s; }
         .clear-btn:hover { color: #fff !important; }
+
+        .sold-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 20; backdrop-filter: blur(2px); }
+        .sold-text { border: 4px solid #ef4444; color: #ef4444; font-size: 2.5rem; font-weight: 900; padding: 10px 30px; transform: rotate(-15deg); border-radius: 10px; letter-spacing: 2px; text-shadow: 0 0 10px rgba(0,0,0,0.8); }
         
         ::-webkit-scrollbar { height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -145,14 +164,22 @@ export default function PublicAds() {
           </div>
         ) : null}
 
-        {filteredAds.map(ad => (
-          <div key={ad.id} className="card glass" style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+        {filteredAds.map(ad => {
+          const isSold = ad.status === 'sold';
+          return (
+          <div key={ad.id} className="card glass" style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: isSold ? 0.7 : 1 }}>
             
             <div style={{ position: 'relative', overflow: 'hidden', height: '240px' }}>
               <div className="badge" style={{ background: ad.mediaType === 'video' ? 'rgba(239, 68, 68, 0.8)' : 'rgba(59, 130, 246, 0.8)' }}>
                 {ad.mediaType === 'video' ? '🎥 فيديو' : '📸 صورة'}
               </div>
               
+              {isSold && (
+                <div className="sold-overlay">
+                  <div className="sold-text">تم البيع</div>
+                </div>
+              )}
+
               {ad.mediaType === 'video' ? (
                 <video src={ad.mediaUrl} autoPlay loop muted playsInline className="card-img" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : ad.mediaUrl ? (
@@ -165,8 +192,8 @@ export default function PublicAds() {
 
             <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
-                <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '700', color: '#f4f4f5' }}>{ad.title}</h2>
-                <span style={{ fontSize: '1.5rem', fontWeight: '900', color: '#10b981', whiteSpace: 'nowrap' }}>${ad.price}</span>
+                <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '700', color: '#f4f4f5', textDecoration: isSold ? 'line-through' : 'none' }}>{ad.title}</h2>
+                <span style={{ fontSize: '1.5rem', fontWeight: '900', color: isSold ? '#71717a' : '#10b981', whiteSpace: 'nowrap' }}>${ad.price}</span>
               </div>
               
               <p style={{ color: '#a1a1aa', margin: '0 0 15px 0', fontSize: '0.95rem', lineHeight: '1.5', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>{ad.description}</p>
@@ -179,17 +206,32 @@ export default function PublicAds() {
                 {ad.category && <span style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '4px 10px', borderRadius: '10px', fontSize: '0.8rem' }}>{ad.category}</span>}
               </div>
 
-              <button 
-                className="btn-wa"
-                onClick={() => handleWhatsApp(ad.title, ad.id)}
-                style={{ width: '100%', padding: '14px', borderRadius: '12px', border: 'none', backgroundColor: '#25D366', color: 'white', fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}
-              >
-                <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                تواصل عبر واتساب
-              </button>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button 
+                  className="btn-wa"
+                  onClick={() => handleWhatsApp(ad.title, ad.id)}
+                  disabled={isSold}
+                  style={{ flex: 1, padding: '14px', borderRadius: '12px', border: 'none', backgroundColor: isSold ? '#3f3f46' : '#25D366', color: isSold ? '#a1a1aa' : 'white', fontSize: '1.1rem', fontWeight: 'bold', cursor: isSold ? 'not-allowed' : 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}
+                >
+                  {isSold ? 'تم البيع' : (
+                    <>
+                      <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                      تواصل
+                    </>
+                  )}
+                </button>
+                
+                <button 
+                  onClick={() => handleShare(ad)}
+                  style={{ padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.2)', backgroundColor: 'rgba(255,255,255,0.05)', color: 'white', fontSize: '1.1rem', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                  title="مشاركة الإعلان"
+                >
+                  <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                </button>
+              </div>
             </div>
           </div>
-        ))}
+        )})}
       </div>
 
       <button 
