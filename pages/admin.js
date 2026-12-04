@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { auth, db } from '../firebase';
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
-import { collection, addDoc, serverTimestamp, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, onSnapshot, query, orderBy, deleteDoc, doc } from 'firebase/firestore';
 
-export default function Home() {
+export default function Admin() {
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -43,7 +43,6 @@ export default function Home() {
       await signInWithEmailAndPassword(auth, email, password);
     } catch (err) {
       setError('الخطأ الحقيقي: ' + err.code);
-      console.error(err);
     }
   };
 
@@ -65,10 +64,20 @@ export default function Home() {
       alert('تم حفظ الإعلان بنجاح يا boss man!');
       setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdImage('');
     } catch (err) {
-      console.error(err);
       alert('خطأ بالحفظ: ' + err.message);
     }
     setIsSaving(false);
+  };
+
+  const handleDelete = async (id) => {
+    if(window.confirm('متأكد بدك تحذف هالإعلان يا boss man؟')) {
+      try {
+        await deleteDoc(doc(db, "ads", id));
+        alert('تم الحذف!');
+      } catch (err) {
+        alert('خطأ بالحذف: ' + err.message);
+      }
+    }
   };
 
   if (!user) {
@@ -80,6 +89,7 @@ export default function Home() {
           <input type="email" placeholder="الإيميل" value={email} onChange={(e) => setEmail(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none' }} required />
           <input type="password" placeholder="الباسورد" value={password} onChange={(e) => setPassword(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none' }} required />
           <button type="submit" style={{ padding: '10px', borderRadius: '5px', border: 'none', backgroundColor: '#3b82f6', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>دخول</button>
+          <a href="/" style={{ color: '#aaa', textAlign: 'center', fontSize: '14px', textDecoration: 'none' }}>العودة للرئيسية</a>
         </form>
       </div>
     );
@@ -89,7 +99,10 @@ export default function Home() {
     <div style={{ padding: '40px', backgroundColor: '#1a1a1a', color: 'white', minHeight: '100vh', fontFamily: 'sans-serif' }} dir="rtl">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', borderBottom: '1px solid #333', paddingBottom: '15px' }}>
         <h1 style={{ margin: 0 }}>مرحبا يا boss man</h1>
-        <button onClick={handleLogout} style={{ padding: '8px 15px', borderRadius: '5px', border: 'none', backgroundColor: '#ef4444', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>تسجيل خروج</button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <a href="/" style={{ padding: '8px 15px', borderRadius: '5px', textDecoration: 'none', backgroundColor: '#3b82f6', color: 'white', fontWeight: 'bold' }}>الموقع</a>
+          <button onClick={handleLogout} style={{ padding: '8px 15px', borderRadius: '5px', border: 'none', backgroundColor: '#ef4444', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>تسجيل خروج</button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
@@ -103,7 +116,7 @@ export default function Home() {
               <input type="number" placeholder="السعر ($)" value={adPrice} onChange={(e) => setAdPrice(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none', flex: 1 }} required />
               <input type="text" placeholder="الموقع" value={adLocation} onChange={(e) => setAdLocation(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none', flex: 1 }} required />
             </div>
-            <input type="url" placeholder="رابط الصورة (URL)" value={adImage} onChange={(e) => setAdImage(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none' }} />
+            <input type="url" placeholder="رابط الصورة المباشر (URL)" value={adImage} onChange={(e) => setAdImage(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none' }} />
             <button type="submit" disabled={isSaving} style={{ padding: '12px', borderRadius: '5px', border: 'none', backgroundColor: isSaving ? '#666' : '#10b981', color: 'white', cursor: isSaving ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}>
               {isSaving ? 'جاري الحفظ...' : 'حفظ الإعلان'}
             </button>
@@ -116,10 +129,14 @@ export default function Home() {
           {ads.length === 0 ? <p>ما في إعلانات بعد.</p> : null}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {ads.map(ad => (
-              <div key={ad.id} style={{ backgroundColor: '#333', padding: '15px', borderRadius: '8px' }}>
-                <h3 style={{ margin: '0 0 10px 0' }}>{ad.title}</h3>
-                <p style={{ margin: '0 0 5px 0', color: '#ccc' }}>{ad.description}</p>
-                <p style={{ margin: 0, fontWeight: 'bold', color: '#10b981' }}>السعر: ${ad.price} | الموقع: {ad.location}</p>
+              <div key={ad.id} style={{ backgroundColor: '#333', padding: '15px', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <h3 style={{ margin: '0 0 5px 0' }}>{ad.title}</h3>
+                  <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price}</p>
+                </div>
+                <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 12px', borderRadius: '5px', border: 'none', backgroundColor: '#ef4444', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>
+                  حذف
+                </button>
               </div>
             ))}
           </div>
