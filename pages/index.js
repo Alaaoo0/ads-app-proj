@@ -5,7 +5,7 @@ import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 export default function PublicAds() {
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(true);
-  const whatsappNumber = "96170000000"; // رقم واتساب مؤقت، رح نخليه يتعدل من لوحة الأدمن بعدين
+  const whatsappNumber = "96170000000"; // رقم واتساب مؤقت
 
   useEffect(() => {
     const q = query(collection(db, "ads"), orderBy("createdAt", "desc"));
@@ -17,8 +17,8 @@ export default function PublicAds() {
   }, []);
 
   const handleWhatsApp = (adTitle, adId) => {
-    const text = \`مرحبا، بدي أستفسر عن: \${adTitle} — رقم الإعلان: \${adId}\`;
-    window.open(\`https://wa.me/\${whatsappNumber}?text=\${encodeURIComponent(text)}\`, '_blank');
+    const text = `مرحبا، بدي أستفسر عن: ${adTitle} — رقم الإعلان: ${adId}`;
+    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   if (loading) return <div style={{ backgroundColor: '#1a1a1a', color: 'white', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>جاري التحميل...</div>;
