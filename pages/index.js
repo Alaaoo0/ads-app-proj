@@ -7,6 +7,9 @@ export default function PublicAds() {
   const [loading, setLoading] = useState(true);
   const [whatsappNumber, setWhatsappNumber] = useState("96170000000");
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("الكل");
+
+  const categories = ['الكل', 'سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى'];
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -36,10 +39,14 @@ export default function PublicAds() {
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  const filteredAds = ads.filter(ad => 
-    ad.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || 
-    ad.location.toLowerCase().includes(searchTerm.trim().toLowerCase())
-  );
+  const filteredAds = ads.filter(ad => {
+    const matchesSearch = ad.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || 
+                          ad.location.toLowerCase().includes(searchTerm.trim().toLowerCase());
+    
+    const matchesCategory = selectedCategory === 'الكل' || ad.category === selectedCategory;
+    
+    return matchesSearch && matchesCategory;
+  });
 
   if (loading) return (
     <div style={{ backgroundColor: '#09090b', color: 'white', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column', gap: '20px' }}>
@@ -87,7 +94,6 @@ export default function PublicAds() {
         ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
       `}</style>
 
-      {/* Header */}
       <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
         <h1 style={{ margin: 0, fontSize: '2.5rem', fontWeight: '900', background: '-webkit-linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
           سوق الإعلانات
@@ -109,23 +115,33 @@ export default function PublicAds() {
           )}
         </div>
 
-        {/* Categories */}
         <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', width: '100%', maxWidth: '600px', paddingBottom: '5px' }}>
-          {['الكل', 'سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى'].map(cat => (
-            <div key={cat} className="category-chip" style={{ padding: '8px 16px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '0.9rem', color: '#a1a1aa', backgroundColor: 'rgba(255,255,255,0.05)' }}>
+          {categories.map(cat => (
+            <div 
+              key={cat} 
+              onClick={() => setSelectedCategory(cat)}
+              className="category-chip" 
+              style={{ 
+                padding: '8px 16px', 
+                borderRadius: '20px', 
+                border: selectedCategory === cat ? '1px solid #3b82f6' : '1px solid rgba(255,255,255,0.1)', 
+                fontSize: '0.9rem', 
+                color: selectedCategory === cat ? '#60a5fa' : '#a1a1aa', 
+                backgroundColor: selectedCategory === cat ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255,255,255,0.05)' 
+              }}
+            >
               {cat}
             </div>
           ))}
         </div>
       </header>
 
-      {/* Main Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '25px', maxWidth: '1300px', margin: '40px auto', padding: '0 20px' }}>
         {filteredAds.length === 0 ? (
           <div style={{ textAlign: 'center', gridColumn: '1/-1', padding: '50px 0', color: '#a1a1aa' }}>
             <svg width="60" height="60" fill="none" stroke="currentColor" strokeWidth="1" viewBox="0 0 24 24" style={{ margin: '0 auto 20px', display: 'block' }}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             <h3 style={{ fontSize: '1.5rem', margin: '0 0 10px 0', color: '#e4e4e7' }}>ما في نتائج مطابقة</h3>
-            <p style={{ margin: 0 }}>جرب تدور على كلمات مفتاحية تانية.</p>
+            <p style={{ margin: 0 }}>جرب تدور على كلمات مفتاحية تانية أو غير القسم.</p>
           </div>
         ) : null}
 
@@ -155,9 +171,12 @@ export default function PublicAds() {
               
               <p style={{ color: '#a1a1aa', margin: '0 0 15px 0', fontSize: '0.95rem', lineHeight: '1.5', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>{ad.description}</p>
               
-              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#71717a', fontSize: '0.9rem', marginBottom: '20px' }}>
-                <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                {ad.location}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#71717a', fontSize: '0.9rem', marginBottom: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                  {ad.location}
+                </div>
+                {ad.category && <span style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '4px 10px', borderRadius: '10px', fontSize: '0.8rem' }}>{ad.category}</span>}
               </div>
 
               <button 
@@ -173,7 +192,6 @@ export default function PublicAds() {
         ))}
       </div>
 
-      {/* Floating Button */}
       <button 
         className="float-btn"
         onClick={handleGeneralContact}

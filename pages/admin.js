@@ -17,7 +17,8 @@ export default function Admin() {
   const [adPrice, setAdPrice] = useState('');
   const [adLocation, setAdLocation] = useState('');
   const [adMediaUrl, setAdMediaUrl] = useState('');
-  const [adMediaType, setAdMediaType] = useState('image'); // 'image' or 'video'
+  const [adMediaType, setAdMediaType] = useState('image');
+  const [adCategory, setAdCategory] = useState('إلكترونيات'); // القسم الافتراضي
   const [isSavingAd, setIsSavingAd] = useState(false);
 
   const [ads, setAds] = useState([]);
@@ -84,12 +85,13 @@ export default function Admin() {
         location: adLocation,
         mediaUrl: adMediaUrl,
         mediaType: adMediaType,
+        category: adCategory, // ضفنا القسم هون
         status: 'available',
         createdAt: serverTimestamp()
       });
       
       alert('تم حفظ الإعلان بنجاح يا boss man!');
-      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrl(''); setAdMediaType('image');
+      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrl(''); setAdMediaType('image'); setAdCategory('إلكترونيات');
     } catch (err) {
       alert('خطأ: ' + err.message);
     }
@@ -154,6 +156,15 @@ export default function Admin() {
                 <input type="number" placeholder="السعر ($)" value={adPrice} onChange={(e) => setAdPrice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
                 <input type="text" placeholder="الموقع" value={adLocation} onChange={(e) => setAdLocation(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
               </div>
+
+              {/* حقل القسم الجديد */}
+              <select value={adCategory} onChange={(e) => setAdCategory(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required>
+                <option value="سيارات">سيارات</option>
+                <option value="إلكترونيات">إلكترونيات</option>
+                <option value="عقارات">عقارات</option>
+                <option value="أثاث">أثاث</option>
+                <option value="أخرى">أخرى</option>
+              </select>
               
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                 <select value={adMediaType} onChange={(e) => setAdMediaType(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', width: '120px' }}>
@@ -179,7 +190,7 @@ export default function Admin() {
               <div key={ad.id} style={{ backgroundColor: '#0f172a', padding: '15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #334155' }}>
                 <div>
                   <h3 style={{ margin: '0 0 5px 0' }}>{ad.title}</h3>
-                  <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price}</p>
+                  <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
                 </div>
                 <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>
                   حذف
