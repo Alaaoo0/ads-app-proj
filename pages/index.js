@@ -10,7 +10,6 @@ export default function PublicAds() {
   const [selectedCategory, setSelectedCategory] = useState("الكل");
   const [sortBy, setSortBy] = useState("newest");
   
-  // جلب الأقسام الافتراضية، وبتتحدث من الداتابيز
   const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
 
   useEffect(() => {
@@ -81,23 +80,43 @@ export default function PublicAds() {
   );
 
   return (
-    <div style={{ backgroundColor: '#09090b', minHeight: '100vh', color: 'white', fontFamily: "'Cairo', system-ui, sans-serif", paddingBottom: '120px' }} dir="rtl">
+    <div style={{ minHeight: '100vh', color: 'white', fontFamily: "'Cairo', system-ui, sans-serif", paddingBottom: '120px', position: 'relative' }} dir="rtl">
       
+      {/* الخلفية الفخمة */}
+      <div style={{
+        position: 'fixed',
+        top: 0, left: 0, right: 0, bottom: 0,
+        backgroundImage: 'url(https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop)', 
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        zIndex: -2
+      }}></div>
+      
+      {/* طبقة تعتيم فوق الصورة عشان الكلام يبين */}
+      <div style={{
+        position: 'fixed',
+        top: 0, left: 0, right: 0, bottom: 0,
+        backgroundColor: 'rgba(9, 9, 11, 0.85)', // تعتيم عالي
+        backdropFilter: 'blur(8px)', // غبش فخم
+        WebkitBackdropFilter: 'blur(8px)',
+        zIndex: -1
+      }}></div>
+
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
         
         .card { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; }
-        .card:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.4); }
+        .card:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(59, 130, 246, 0.25); border-color: rgba(59, 130, 246, 0.6); }
         .card-img { transition: transform 0.6s ease; }
         .card:hover .card-img { transform: scale(1.05); }
         
-        .glass { background: rgba(24, 24, 27, 0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .glass { background: rgba(24, 24, 27, 0.6); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.1); }
         
         .btn-wa { transition: all 0.3s ease; position: relative; overflow: hidden; }
-        .btn-wa:hover { background: #1ebe5d !important; box-shadow: 0 0 20px rgba(37, 211, 102, 0.4); transform: translateY(-2px); }
+        .btn-wa:hover { background: #1ebe5d !important; box-shadow: 0 0 20px rgba(37, 211, 102, 0.5); transform: translateY(-2px); }
         
         .float-btn { animation: float 3s ease-in-out infinite; transition: all 0.3s ease; }
-        .float-btn:hover { transform: scale(1.05) !important; box-shadow: 0 0 30px rgba(37, 211, 102, 0.6); }
+        .float-btn:hover { transform: scale(1.05) !important; box-shadow: 0 0 30px rgba(37, 211, 102, 0.7); }
         
         @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
         
@@ -106,7 +125,7 @@ export default function PublicAds() {
 
         .badge { position: absolute; top: 15px; right: 15px; padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; backdrop-filter: blur(10px); z-index: 10; }
         .search-input { transition: all 0.3s ease; }
-        .search-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 15px rgba(59, 130, 246, 0.2); background: rgba(24, 24, 27, 0.9); }
+        .search-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); background: rgba(24, 24, 27, 0.95); }
         
         .category-chip { transition: all 0.3s ease; cursor: pointer; white-space: nowrap; }
         .category-chip:hover { background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.5); color: #60a5fa; }
@@ -121,7 +140,7 @@ export default function PublicAds() {
         .sort-select option { background: #18181b; }
       `}</style>
 
-      <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+      <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: '600px', alignItems: 'center' }}>
           <h1 style={{ margin: 0, fontSize: '2.2rem', fontWeight: '900', background: '-webkit-linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
             سوق الإعلانات
@@ -141,17 +160,16 @@ export default function PublicAds() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
-            style={{ width: '100%', padding: '15px 50px 15px 50px', borderRadius: '50px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.4)', color: 'white', fontSize: '1rem', boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '15px 50px 15px 50px', borderRadius: '50px', border: '1px solid rgba(255,255,255,0.2)', backgroundColor: 'rgba(0,0,0,0.6)', color: 'white', fontSize: '1rem', boxSizing: 'border-box' }}
           />
-          <svg style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: '#71717a' }} width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          <svg style={{ position: 'absolute', right: '20px', top: '50%', transform: 'translateY(-50%)', color: '#a1a1aa' }} width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
           
           {searchTerm && (
-            <svg onClick={() => setSearchTerm('')} className="clear-btn" style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: '#71717a', width: '20px', height: '20px' }} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+            <svg onClick={() => setSearchTerm('')} className="clear-btn" style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)', color: '#a1a1aa', width: '20px', height: '20px' }} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
           )}
         </div>
 
         <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', width: '100%', maxWidth: '600px', paddingBottom: '5px' }}>
-          {/* زر "الكل" ثابت + الأقسام الديناميكية */}
           {['الكل', ...categories].map(cat => (
             <div 
               key={cat} 
@@ -160,10 +178,10 @@ export default function PublicAds() {
               style={{ 
                 padding: '8px 16px', 
                 borderRadius: '20px', 
-                border: selectedCategory === cat ? '1px solid #3b82f6' : '1px solid rgba(255,255,255,0.1)', 
+                border: selectedCategory === cat ? '1px solid #3b82f6' : '1px solid rgba(255,255,255,0.2)', 
                 fontSize: '0.9rem', 
-                color: selectedCategory === cat ? '#60a5fa' : '#a1a1aa', 
-                backgroundColor: selectedCategory === cat ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255,255,255,0.05)' 
+                color: selectedCategory === cat ? '#60a5fa' : '#d4d4d8', 
+                backgroundColor: selectedCategory === cat ? 'rgba(59, 130, 246, 0.2)' : 'rgba(0,0,0,0.4)' 
               }}
             >
               {cat}
@@ -174,10 +192,10 @@ export default function PublicAds() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '25px', maxWidth: '1300px', margin: '40px auto', padding: '0 20px' }}>
         {filteredAds.length === 0 ? (
-          <div style={{ textAlign: 'center', gridColumn: '1/-1', padding: '50px 0', color: '#a1a1aa' }}>
+          <div style={{ textAlign: 'center', gridColumn: '1/-1', padding: '50px 0', color: '#e4e4e7' }}>
             <svg width="60" height="60" fill="none" stroke="currentColor" strokeWidth="1" viewBox="0 0 24 24" style={{ margin: '0 auto 20px', display: 'block' }}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            <h3 style={{ fontSize: '1.5rem', margin: '0 0 10px 0', color: '#e4e4e7' }}>ما في نتائج مطابقة</h3>
-            <p style={{ margin: 0 }}>جرب تدور على كلمات مفتاحية تانية أو غير القسم.</p>
+            <h3 style={{ fontSize: '1.5rem', margin: '0 0 10px 0' }}>ما في نتائج مطابقة</h3>
+            <p style={{ margin: 0, color: '#a1a1aa' }}>جرب تدور على كلمات مفتاحية تانية أو غير القسم.</p>
           </div>
         ) : null}
 
@@ -187,7 +205,7 @@ export default function PublicAds() {
           <div key={ad.id} className="card glass" style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: isSold ? 0.7 : 1 }}>
             
             <div style={{ position: 'relative', overflow: 'hidden', height: '240px' }}>
-              <div className="badge" style={{ background: ad.mediaType === 'video' ? 'rgba(239, 68, 68, 0.8)' : 'rgba(59, 130, 246, 0.8)' }}>
+              <div className="badge" style={{ background: ad.mediaType === 'video' ? 'rgba(239, 68, 68, 0.9)' : 'rgba(59, 130, 246, 0.9)' }}>
                 {ad.mediaType === 'video' ? '🎥 فيديو' : '📸 صورة'}
               </div>
               
@@ -213,14 +231,14 @@ export default function PublicAds() {
                 <span style={{ fontSize: '1.5rem', fontWeight: '900', color: isSold ? '#71717a' : '#10b981', whiteSpace: 'nowrap' }}>${ad.price}</span>
               </div>
               
-              <p style={{ color: '#a1a1aa', margin: '0 0 15px 0', fontSize: '0.95rem', lineHeight: '1.5', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>{ad.description}</p>
+              <p style={{ color: '#d4d4d8', margin: '0 0 15px 0', fontSize: '0.95rem', lineHeight: '1.5', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>{ad.description}</p>
               
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#71717a', fontSize: '0.9rem', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#a1a1aa', fontSize: '0.9rem', marginBottom: '20px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                   {ad.location}
                 </div>
-                {ad.category && <span style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '4px 10px', borderRadius: '10px', fontSize: '0.8rem' }}>{ad.category}</span>}
+                {ad.category && <span style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: '4px 10px', borderRadius: '10px', fontSize: '0.8rem', color: '#e4e4e7' }}>{ad.category}</span>}
               </div>
 
               <div style={{ display: 'flex', gap: '10px' }}>
@@ -261,7 +279,7 @@ export default function PublicAds() {
       </button>
       
       <div style={{ textAlign: 'center', marginTop: '50px' }}>
-        <a href="/admin" style={{ color: '#3f3f46', textDecoration: 'none', fontSize: '0.9rem', transition: 'color 0.3s' }}>دخول الأدمن</a>
+        <a href="/admin" style={{ color: '#52525b', textDecoration: 'none', fontSize: '0.9rem', transition: 'color 0.3s' }}>دخول الأدمن</a>
       </div>
     </div>
   );
