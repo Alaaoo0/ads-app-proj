@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { auth } from '../firebase';
+import { auth, db } from '../firebase';
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 export default function Home() {
   const [user, setUser] = useState(null);
@@ -8,8 +9,13 @@ export default function Home() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   
+  // Ad Form States
   const [adTitle, setAdTitle] = useState('');
   const [adDesc, setAdDesc] = useState('');
+  const [adPrice, setAdPrice] = useState('');
+  const [adLocation, setAdLocation] = useState('');
+  const [adImage, setAdImage] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -23,13 +29,35 @@ export default function Home() {
     try {
       await signInWithEmailAndPassword(auth, email, password);
     } catch (err) {
-      // هون غيرنا الرسالة عشان تطلع الخطأ الحقيقي
-      setError('الخطأ الحقيقي: ' + err.code); 
+      setError('الخطأ الحقيقي: ' + err.code);
       console.error(err);
     }
   };
 
   const handleLogout = () => signOut(auth);
+
+  const handleAddAd = async (e) => {
+    e.preventDefault();
+    setIsSaving(true);
+    try {
+      await addDoc(collection(db, "ads"), {
+        title: adTitle,
+        description: adDesc,
+        price: Number(adPrice),
+        location: adLocation,
+        imageUrl: adImage,
+        status: 'available',
+        createdAt: serverTimestamp()
+      });
+      alert('تم حفظ الإعلان بنجاح يا boss man!');
+      // تفريغ الحقول
+      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdImage('');
+    } catch (err) {
+      console.error(err);
+      alert('خطأ بالحفظ: ' + err.message);
+    }
+    setIsSaving(false);
+  };
 
   if (!user) {
     return (
@@ -51,12 +79,23 @@ export default function Home() {
         <h1 style={{ margin: 0 }}>مرحبا يا boss man</h1>
         <button onClick={handleLogout} style={{ padding: '8px 15px', borderRadius: '5px', border: 'none', backgroundColor: '#ef4444', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>تسجيل خروج</button>
       </div>
-      <div style={{ backgroundColor: '#2a2a2a', padding: '20px', borderRadius: '10px', maxWidth: '600px' }}>
+
+      <div style={{ backgroundColor: '#2a2a2a', padding: '20px', borderRadius: '10px', maxWidth: '700px' }}>
         <h2>إضافة إعلان جديد</h2>
-        <form style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-          <input type="text" placeholder="عنوان الغرض" value={adTitle} onChange={(e) => setAdTitle(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none' }} />
-          <textarea placeholder="وصف الغرض" value={adDesc} onChange={(e) => setAdDesc(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none', minHeight: '100px' }} />
-          <button type="button" style={{ padding: '10px', borderRadius: '5px', border: 'none', backgroundColor: '#10b981', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>حفظ الإعلان (قريباً)</button>
+        <form onSubmit={handleAddAd} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+          <input type="text" placeholder="عنوان الغرض (مثلاً: آيفون 13)" value={adTitle} onChange={(e) => setAdTitle(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none' }} required />
+          <textarea placeholder="وصف الغرض" value={adDesc} onChange={(e) => setAdDesc(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none', minHeight: '80px' }} required />
+          
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <input type="number" placeholder="السعر ($)" value={adPrice} onChange={(e) => setAdPrice(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none', flex: 1 }} required />
+            <input type="text" placeholder="الموقع (مثلاً: بيروت)" value={adLocation} onChange={(e) => setAdLocation(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none', flex: 1 }} required />
+          </div>
+
+          <input type="url" placeholder="رابط الصورة (URL)" value={adImage} onChange={(e) => setAdImage(e.target.value)} style={{ padding: '10px', borderRadius: '5px', border: 'none' }} />
+          
+          <button type="submit" disabled={isSaving} style={{ padding: '12px', borderRadius: '5px', border: 'none', backgroundColor: isSaving ? '#666' : '#10b981', color: 'white', cursor: isSaving ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: '16px' }}>
+            {isSaving ? 'جاري الحفظ...' : 'حفظ الإعلان'}
+          </button>
         </form>
       </div>
     </div>
