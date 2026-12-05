@@ -88,7 +88,8 @@ export default function PublicAds() {
   let filteredAds = ads.filter(ad => {
     const matchesSearch = ad.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || 
                           ad.location.toLowerCase().includes(searchTerm.trim().toLowerCase());
-    const matchesCategory = selectedCategory === 'الكل' || ad.category === selectedCategory;
+    // هون السحر: إذا كنا بالمفضلة، منعرض كل الأقسام
+    const matchesCategory = selectedCategory === 'الكل' || selectedCategory === 'المفضلة' || ad.category === selectedCategory;
     const matchesFav = selectedCategory !== 'المفضلة' || favorites.includes(ad.id);
     return matchesSearch && matchesCategory && matchesFav;
   });
