@@ -21,9 +21,12 @@ export default function Admin() {
   const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
   const [newCategory, setNewCategory] = useState('');
 
+  // Ad Form States
   const [adTitle, setAdTitle] = useState('');
   const [adDesc, setAdDesc] = useState('');
   const [adPrice, setAdPrice] = useState('');
+  const [adOriginalPrice, setAdOriginalPrice] = useState(''); // سعر قبل الخصم
+  const [adTag, setAdTag] = useState(''); // الوسم
   const [adLocation, setAdLocation] = useState('');
   const [adMediaUrls, setAdMediaUrls] = useState('');
   const [adMediaType, setAdMediaType] = useState('image');
@@ -121,6 +124,8 @@ export default function Admin() {
     setAdTitle(ad.title);
     setAdDesc(ad.description);
     setAdPrice(ad.price);
+    setAdOriginalPrice(ad.originalPrice || '');
+    setAdTag(ad.tag || '');
     setAdLocation(ad.location);
     setAdMediaUrls([ad.mediaUrl, ...(ad.gallery || [])].join('\n'));
     setAdMediaType(ad.mediaType);
@@ -130,7 +135,7 @@ export default function Admin() {
 
   const cancelEdit = () => {
     setEditingAd(null);
-    setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrls(''); setAdMediaType('image');
+    setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdOriginalPrice(''); setAdTag(''); setAdLocation(''); setAdMediaUrls(''); setAdMediaType('image');
   };
 
   const handleAddAd = async (e) => {
@@ -149,6 +154,8 @@ export default function Admin() {
         title: adTitle,
         description: adDesc,
         price: Number(adPrice),
+        originalPrice: adOriginalPrice ? Number(adOriginalPrice) : null,
+        tag: adTag,
         location: adLocation,
         mediaUrl: urlsArray[0],
         gallery: urlsArray.slice(1),
@@ -230,7 +237,6 @@ export default function Admin() {
   const totalAds = ads.length;
   const availableAds = ads.filter(a => a.status !== 'sold').length;
   const soldAds = ads.filter(a => a.status === 'sold').length;
-  
   const topAds = [...ads].sort((a,b) => (b.views || 0) - (a.views || 0)).slice(0, 3);
 
   const filteredAdminAds = ads.filter(ad => {
@@ -275,7 +281,6 @@ export default function Admin() {
         </div>
       </div>
 
-      {/* الأكثر تفاعلاً */}
       <div style={{ backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155', marginBottom: '30px' }}>
         <h2 style={{ marginTop: 0, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '10px' }}>
           🔥 الأكثر تفاعلاً (توب 3)
@@ -331,9 +336,19 @@ export default function Admin() {
             <form onSubmit={handleAddAd} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
               <input type="text" placeholder="عنوان الغرض" value={adTitle} onChange={(e) => setAdTitle(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
               <textarea placeholder="وصف الغرض" value={adDesc} onChange={(e) => setAdDesc(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '80px' }} required />
+              
               <div style={{ display: 'flex', gap: '10px' }}>
-                <input type="number" placeholder="السعر ($)" value={adPrice} onChange={(e) => setAdPrice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
+                <input type="number" placeholder="السعر الحالي ($)" value={adPrice} onChange={(e) => setAdPrice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
+                <input type="number" placeholder="السعر قبل الخصم (اختياري)" value={adOriginalPrice} onChange={(e) => setAdOriginalPrice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} />
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px' }}>
                 <input type="text" placeholder="الموقع" value={adLocation} onChange={(e) => setAdLocation(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
+                <select value={adTag} onChange={(e) => setAdTag(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }}>
+                  <option value="">بدون وسم</option>
+                  <option value="🔥 صفقة ساخنة">🔥 صفقة ساخنة</option>
+                  <option value="⚡ عاجل للبيع">⚡ عاجل للبيع</option>
+                </select>
               </div>
 
               <select value={adCategory} onChange={(e) => setAdCategory(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required>
@@ -396,8 +411,9 @@ export default function Admin() {
                 <div>
                   <h3 style={{ margin: '0 0 5px 0', textDecoration: ad.status === 'sold' ? 'line-through' : 'none', opacity: ad.status === 'sold' ? 0.6 : 1 }}>
                     <span style={{ color: '#f59e0b', marginLeft: '5px' }}>#{ad.shortId || '---'}</span> - {ad.title}
+                    {ad.tag && <span style={{ marginRight: '5px', fontSize: '0.8rem', color: '#ef4444' }}>{ad.tag}</span>}
                   </h3>
-                  <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
+                  <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} {ad.originalPrice && <span style={{textDecoration: 'line-through', color:'#94a3b8', fontSize:'0.8rem', marginRight:'5px'}}>${ad.originalPrice}</span>} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
                 </div>
                 <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   <button onClick={() => handleToggleFeatured(ad.id, ad.isFeatured)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #f59e0b', backgroundColor: ad.isFeatured ? 'rgba(245, 158, 11, 0.2)' : 'transparent', color: '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>
