@@ -32,8 +32,10 @@ export default function Admin() {
   const [isSavingAd, setIsSavingAd] = useState(false);
 
   const [editingAd, setEditingAd] = useState(null);
-
   const [ads, setAds] = useState([]);
+
+  // حالة البحث في لوحة الأدمن
+  const [adminSearchTerm, setAdminSearchTerm] = useState('');
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
@@ -161,12 +163,11 @@ export default function Admin() {
         await updateDoc(doc(db, "ads", editingAd.id), adData);
         showToast('تم تعديل الإعلان بنجاح!', 'success');
       } else {
-        // توليد رقم إعلان قصير (من 1000 لـ 9999)
         const shortId = Math.floor(1000 + Math.random() * 9000).toString();
 
         await addDoc(collection(db, "ads"), {
           ...adData,
-          shortId: shortId, // حفظ الرقم القصير
+          shortId: shortId,
           status: 'available',
           views: 0,
           createdAt: serverTimestamp()
@@ -221,6 +222,17 @@ export default function Admin() {
   const totalAds = ads.length;
   const availableAds = ads.filter(a => a.status !== 'sold').length;
   const soldAds = ads.filter(a => a.status === 'sold').length;
+
+  // فلترة الإعلانات للوحة الأدمن حسب البحث
+  const filteredAdminAds = ads.filter(ad => {
+    const term = adminSearchTerm.trim().toLowerCase();
+    if (!term) return true;
+    return (
+      (ad.title && ad.title.toLowerCase().includes(term)) ||
+      (ad.shortId && ad.shortId.toString().includes(term)) ||
+      ad.id.toLowerCase().includes(term)
+    );
+  });
 
   return (
     <div style={{ padding: '40px', backgroundColor: '#0f172a', color: 'white', minHeight: '100vh', fontFamily: 'system-ui, sans-serif' }} dir="rtl">
@@ -331,15 +343,33 @@ export default function Admin() {
 
         </div>
 
+        {/* قائمة الإعلانات */}
         <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', flex: '1', minWidth: '300px', border: '1px solid #334155' }}>
-          <h2 style={{ marginTop: 0 }}>الإعلانات الحالية ({ads.length})</h2>
+          
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+            <h2 style={{ marginTop: 0, marginBottom: 0 }}>الإعلانات الحالية ({ads.length})</h2>
+          </div>
+
+          {/* خانة البحث الجديدة في لوحة الأدمن */}
+          <div style={{ marginBottom: '20px' }}>
+            <input 
+              type="text" 
+              placeholder="🔍 ابحث برقم الإعلان أو العنوان..." 
+              value={adminSearchTerm} 
+              onChange={(e) => setAdminSearchTerm(e.target.value)} 
+              style={{ width: '100%', padding: '12px 15px', borderRadius: '8px', border: '1px solid #475569', backgroundColor: '#0f172a', color: 'white', boxSizing: 'border-box' }} 
+            />
+          </div>
+
           {ads.length === 0 ? <p style={{ color: '#94a3b8' }}>ما في إعلانات بعد.</p> : null}
+          {ads.length > 0 && filteredAdminAds.length === 0 ? <p style={{ color: '#94a3b8' }}>ما في إعلانات تطابق بحثك.</p> : null}
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-            {ads.map(ad => (
+            {filteredAdminAds.map(ad => (
               <div key={ad.id} style={{ backgroundColor: '#0f172a', padding: '15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #334155' }}>
                 <div>
                   <h3 style={{ margin: '0 0 5px 0', textDecoration: ad.status === 'sold' ? 'line-through' : 'none', opacity: ad.status === 'sold' ? 0.6 : 1 }}>
-                    #{ad.shortId || '---'} - {ad.title}
+                    <span style={{ color: '#f59e0b', marginLeft: '5px' }}>#{ad.shortId || '---'}</span> - {ad.title}
                   </h3>
                   <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
                 </div>
