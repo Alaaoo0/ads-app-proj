@@ -2,6 +2,14 @@ import { useState, useEffect } from 'react';
 import { db } from '../firebase';
 import { collection, onSnapshot, query, orderBy, doc, getDoc, updateDoc, increment } from 'firebase/firestore';
 
+// دالة لاستخراج ID فيديو اليوتيوب
+const getYouTubeId = (url) => {
+  if (!url) return null;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = url.match(regExp);
+  return (match && match[2].length === 11) ? match[2] : null;
+};
+
 export default function PublicAds() {
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -122,7 +130,6 @@ export default function PublicAds() {
   return (
     <div style={{ minHeight: '100vh', color: 'white', fontFamily: "'Cairo', system-ui, sans-serif", paddingBottom: '120px', position: 'relative' }} dir="rtl">
       
-      {/* Toast Notification */}
       {toast.show && (
         <div style={{ position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)', padding: '12px 25px', borderRadius: '30px', color: 'white', fontWeight: 'bold', zIndex: 9999, backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.2)', backgroundColor: 'rgba(59, 130, 246, 0.9)', boxShadow: '0 10px 20px rgba(0,0,0,0.3)', animation: 'slideDown 0.3s ease' }}>
           {toast.msg}
@@ -275,6 +282,7 @@ export default function PublicAds() {
         {filteredAds.map(ad => {
           const isSold = ad.status === 'sold';
           const isFav = favorites.includes(ad.id);
+          const ytId = getYouTubeId(ad.mediaUrl); // التحقق إذا فيديو يوتيوب
           
           return (
           <div key={ad.id} className="card glass" onClick={() => handleAdClick(ad)} style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: isSold ? 0.7 : 1 }}>
@@ -294,7 +302,15 @@ export default function PublicAds() {
                 </div>
               )}
 
-              {ad.mediaType === 'video' ? (
+              {/* إذا كان فيديو يوتيوب، نعرض الصورة المصغرة */}
+              {ad.mediaType === 'video' && ytId ? (
+                <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                   <img src={`https://img.youtube.com/vi/${ytId}/maxresdefault.jpg`} alt={ad.title} className="card-img" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                   <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: 'rgba(0,0,0,0.6)', borderRadius: '50%', padding: '15px', backdropFilter: 'blur(5px)' }}>
+                     <svg width="40" height="40" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                   </div>
+                </div>
+              ) : ad.mediaType === 'video' ? (
                 <video src={ad.mediaUrl} autoPlay loop muted playsInline className="card-img" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : ad.mediaUrl ? (
                 <img src={ad.mediaUrl} alt={ad.title} className="card-img" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -363,9 +379,23 @@ export default function PublicAds() {
               <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
 
-            <div style={{ position: 'relative', width: '100%', maxHeight: '400px', overflow: 'hidden' }}>
+            <div style={{ position: 'relative', width: '100%', maxHeight: '400px', overflow: 'hidden', backgroundColor: '#000' }}>
               {selectedAd.mediaType === 'video' ? (
-                <video src={selectedAd.mediaUrl} autoPlay loop controls playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                getYouTubeId(selectedAd.mediaUrl) ? (
+                  // إذا كان يوتيوب، نعرض الـ iframe
+                  <iframe 
+                    width="100%" 
+                    height="350px" 
+                    src={`https://www.youtube.com/embed/${getYouTubeId(selectedAd.mediaUrl)}?autoplay=1`} 
+                    title="YouTube video player" 
+                    frameBorder="0" 
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                    allowFullScreen
+                  ></iframe>
+                ) : (
+                  // إذا كان فيديو مباشر (mp4)
+                  <video src={selectedAd.mediaUrl} autoPlay loop controls playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                )
               ) : currentImage ? (
                 <img src={currentImage} alt={selectedAd.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
