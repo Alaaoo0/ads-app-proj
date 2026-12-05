@@ -16,7 +16,12 @@ export default function Admin() {
   };
 
   const [whatsappNumber, setWhatsappNumber] = useState('');
-  const [siteNotice, setSiteNotice] = useState(''); // حالة النص الإداري
+  const [siteNotice, setSiteNotice] = useState('');
+  // روابط السوشيال ميديا
+  const [socialInsta, setSocialInsta] = useState('');
+  const [socialFacebook, setSocialFacebook] = useState('');
+  const [socialTikTok, setSocialTikTok] = useState('');
+  
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
   const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
@@ -57,7 +62,10 @@ export default function Admin() {
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         setWhatsappNumber(docSnap.data().whatsappNumber || '');
-        setSiteNotice(docSnap.data().siteNotice || ''); // جلب النص الإداري
+        setSiteNotice(docSnap.data().siteNotice || '');
+        setSocialInsta(docSnap.data().socialInsta || '');
+        setSocialFacebook(docSnap.data().socialFacebook || '');
+        setSocialTikTok(docSnap.data().socialTikTok || '');
         if (docSnap.data().categories) {
           setCategories(docSnap.data().categories);
           setAdCategory(docSnap.data().categories[0] || 'أخرى');
@@ -84,8 +92,13 @@ export default function Admin() {
     e.preventDefault();
     setIsSavingSettings(true);
     try {
-      // حفظ الرقم والنص الإداري سوا
-      await setDoc(doc(db, "settings", "app"), { whatsappNumber, siteNotice }, { merge: true });
+      await setDoc(doc(db, "settings", "app"), { 
+        whatsappNumber, 
+        siteNotice,
+        socialInsta,
+        socialFacebook,
+        socialTikTok
+      }, { merge: true });
       showToast('تم حفظ الإعدادات بنجاح!', 'success');
     } catch (err) {
       showToast('خطأ: ' + err.message, 'error');
@@ -311,13 +324,18 @@ export default function Admin() {
               <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>رقم الواتساب:</label>
               <input type="text" placeholder="مثلاً: 96170123456" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
               
-              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>رسالة أو إعلان يظهر أعلى الموقع (اختياري):</label>
+              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>رسالة أعلى الموقع (اختياري):</label>
               <textarea 
-                placeholder="مثلاً: أهلاً بكم في سوقنا الجديد! خصومات حصرية هذا الأسبوع..." 
+                placeholder="مثلاً: أهلاً بكم في سوقنا الجديد!..." 
                 value={siteNotice} 
                 onChange={(e) => setSiteNotice(e.target.value)} 
-                style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '80px' }} 
+                style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '60px' }} 
               />
+
+              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>روابط السوشيال ميديا (تظهر بالأسفل):</label>
+              <input type="url" placeholder="رابط الانستغرام" value={socialInsta} onChange={(e) => setSocialInsta(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
+              <input type="url" placeholder="رابط الفيسبوك" value={socialFacebook} onChange={(e) => setSocialFacebook(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
+              <input type="url" placeholder="رابط التيك توك" value={socialTikTok} onChange={(e) => setSocialTikTok(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
 
               <button type="submit" disabled={isSavingSettings} style={{ padding: '10px', borderRadius: '8px', border: 'none', backgroundColor: '#f59e0b', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>
                 {isSavingSettings ? 'جاري الحفظ...' : 'تحديث الإعدادات'}
