@@ -10,7 +10,6 @@ export default function Admin() {
   const [error, setError] = useState('');
   
   const [toast, setToast] = useState({ show: false, msg: '', type: 'success' });
-
   const showToast = (msg, type = 'success') => {
     setToast({ show: true, msg, type });
     setTimeout(() => setToast({ show: false, msg: '', type: 'success' }), 3000);
@@ -33,8 +32,6 @@ export default function Admin() {
 
   const [editingAd, setEditingAd] = useState(null);
   const [ads, setAds] = useState([]);
-
-  // حالة البحث في لوحة الأدمن
   const [adminSearchTerm, setAdminSearchTerm] = useState('');
 
   useEffect(() => {
@@ -164,11 +161,11 @@ export default function Admin() {
         showToast('تم تعديل الإعلان بنجاح!', 'success');
       } else {
         const shortId = Math.floor(1000 + Math.random() * 9000).toString();
-
         await addDoc(collection(db, "ads"), {
           ...adData,
           shortId: shortId,
           status: 'available',
+          isFeatured: false,
           views: 0,
           createdAt: serverTimestamp()
         });
@@ -188,6 +185,17 @@ export default function Admin() {
         status: currentStatus === 'sold' ? 'available' : 'sold'
       });
       showToast(currentStatus === 'sold' ? 'تم إرجاع الإعلان للبيع!' : 'تم وضع علامة تم البيع!', 'success');
+    } catch (err) {
+      showToast('خطأ: ' + err.message, 'error');
+    }
+  };
+
+  const handleToggleFeatured = async (id, currentFeatured) => {
+    try {
+      await updateDoc(doc(db, "ads", id), {
+        isFeatured: !currentFeatured
+      });
+      showToast(!currentFeatured ? 'تم تثبيت الإعلان بنجاح!' : 'تم إلغاء تثبيت الإعلان!', 'success');
     } catch (err) {
       showToast('خطأ: ' + err.message, 'error');
     }
@@ -222,8 +230,9 @@ export default function Admin() {
   const totalAds = ads.length;
   const availableAds = ads.filter(a => a.status !== 'sold').length;
   const soldAds = ads.filter(a => a.status === 'sold').length;
+  
+  const topAds = [...ads].sort((a,b) => (b.views || 0) - (a.views || 0)).slice(0, 3);
 
-  // فلترة الإعلانات للوحة الأدمن حسب البحث
   const filteredAdminAds = ads.filter(ad => {
     const term = adminSearchTerm.trim().toLowerCase();
     if (!term) return true;
@@ -263,6 +272,25 @@ export default function Admin() {
         <div style={{ backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155', textAlign: 'center' }}>
           <h3 style={{ margin: '0 0 10px 0', color: '#94a3b8', fontSize: '1rem' }}>تم بيعها</h3>
           <p style={{ margin: 0, fontSize: '2.5rem', fontWeight: '900', color: '#ef4444' }}>{soldAds}</p>
+        </div>
+      </div>
+
+      {/* الأكثر تفاعلاً */}
+      <div style={{ backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155', marginBottom: '30px' }}>
+        <h2 style={{ marginTop: 0, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          🔥 الأكثر تفاعلاً (توب 3)
+        </h2>
+        <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
+          {topAds.map((ad, index) => (
+            <div key={ad.id} style={{ flex: 1, minWidth: '200px', backgroundColor: '#0f172a', padding: '15px', borderRadius: '8px', border: '1px solid #475569' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <span style={{ fontSize: '1.5rem', fontWeight: 'bold', color: index === 0 ? '#fbbf24' : (index === 1 ? '#94a3b8' : '#b45309') }}>#{index + 1}</span>
+                <span style={{ fontSize: '0.9rem', color: '#60a5fa' }}>👁️ {ad.views || 0} مشاهدة</span>
+              </div>
+              <h4 style={{ margin: '0 0 5px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ad.title}</h4>
+              <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price}</p>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -343,14 +371,12 @@ export default function Admin() {
 
         </div>
 
-        {/* قائمة الإعلانات */}
         <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', flex: '1', minWidth: '300px', border: '1px solid #334155' }}>
           
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
             <h2 style={{ marginTop: 0, marginBottom: 0 }}>الإعلانات الحالية ({ads.length})</h2>
           </div>
 
-          {/* خانة البحث الجديدة في لوحة الأدمن */}
           <div style={{ marginBottom: '20px' }}>
             <input 
               type="text" 
@@ -366,14 +392,17 @@ export default function Admin() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
             {filteredAdminAds.map(ad => (
-              <div key={ad.id} style={{ backgroundColor: '#0f172a', padding: '15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #334155' }}>
+              <div key={ad.id} style={{ backgroundColor: '#0f172a', padding: '15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: ad.isFeatured ? '1px solid #f59e0b' : '1px solid #334155' }}>
                 <div>
                   <h3 style={{ margin: '0 0 5px 0', textDecoration: ad.status === 'sold' ? 'line-through' : 'none', opacity: ad.status === 'sold' ? 0.6 : 1 }}>
                     <span style={{ color: '#f59e0b', marginLeft: '5px' }}>#{ad.shortId || '---'}</span> - {ad.title}
                   </h3>
                   <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
                 </div>
-                <div style={{ display: 'flex', gap: '5px' }}>
+                <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  <button onClick={() => handleToggleFeatured(ad.id, ad.isFeatured)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #f59e0b', backgroundColor: ad.isFeatured ? 'rgba(245, 158, 11, 0.2)' : 'transparent', color: '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>
+                    {ad.isFeatured ? 'إلغاء التثبيت' : 'تثبيت'}
+                  </button>
                   <button onClick={() => handleEditClick(ad)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#60a5fa', cursor: 'pointer', fontWeight: 'bold' }}>تعديل</button>
                   <button onClick={() => handleMarkSold(ad.id, ad.status)} style={{ padding: '8px 15px', borderRadius: '8px', border: 'none', backgroundColor: ad.status === 'sold' ? '#3b82f6' : 'rgba(245, 158, 11, 0.2)', color: ad.status === 'sold' ? 'white' : '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>
                     {ad.status === 'sold' ? 'إرجاع' : 'تم البيع'}
