@@ -12,16 +12,14 @@ export default function Admin() {
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
-  // Category Management States
   const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
   const [newCategory, setNewCategory] = useState('');
 
-  // Ad Form States
   const [adTitle, setAdTitle] = useState('');
   const [adDesc, setAdDesc] = useState('');
   const [adPrice, setAdPrice] = useState('');
   const [adLocation, setAdLocation] = useState('');
-  const [adMediaUrl, setAdMediaUrl] = useState('');
+  const [adMediaUrls, setAdMediaUrls] = useState(''); // صار نص عشان يقبل كذا رابط
   const [adMediaType, setAdMediaType] = useState('image');
   const [adCategory, setAdCategory] = useState('إلكترونيات');
   const [isSavingAd, setIsSavingAd] = useState(false);
@@ -113,20 +111,31 @@ export default function Admin() {
     setIsSavingAd(true);
 
     try {
+      // تقسيم الروابط حسب السطر الجديد
+      const urlsArray = adMediaUrls.split('\n').map(url => url.trim()).filter(url => url !== '');
+      
+      if (urlsArray.length === 0) {
+        alert('الرجاء إدخال رابط واحد على الأقل!');
+        setIsSavingAd(false);
+        return;
+      }
+
       await addDoc(collection(db, "ads"), {
         title: adTitle,
         description: adDesc,
         price: Number(adPrice),
         location: adLocation,
-        mediaUrl: adMediaUrl,
+        mediaUrl: urlsArray[0], // الصورة/الفيديو الأساسي
+        gallery: urlsArray.slice(1), // باقي الصور
         mediaType: adMediaType,
         category: adCategory,
         status: 'available',
+        views: 0,
         createdAt: serverTimestamp()
       });
       
       alert('تم حفظ الإعلان بنجاح يا boss man!');
-      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrl(''); setAdMediaType('image');
+      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrls(''); setAdMediaType('image');
     } catch (err) {
       alert('خطأ: ' + err.message);
     }
@@ -211,7 +220,6 @@ export default function Admin() {
             </form>
           </div>
 
-          {/* إدارة الأقسام */}
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
             <h2 style={{ marginTop: 0, color: '#8b5cf6' }}>📁 إدارة الأقسام</h2>
             <form onSubmit={handleAddCategory} style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
@@ -222,7 +230,7 @@ export default function Admin() {
               {categories.map(cat => (
                 <div key={cat} style={{ backgroundColor: '#0f172a', padding: '8px 15px', borderRadius: '20px', border: '1px solid #334155', display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span>{cat}</span>
-                  <button onClick={() => handleDeleteCategory(cat)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold', fontSize: '1.2rem', padding: 0 }}>×</button>
+                  <button type="button" onClick={() => handleDeleteCategory(cat)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold', fontSize: '1.2rem', padding: 0 }}>×</button>
                 </div>
               ))}
             </div>
@@ -244,12 +252,20 @@ export default function Admin() {
                 ))}
               </select>
               
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                <select value={adMediaType} onChange={(e) => setAdMediaType(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', width: '120px' }}>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                <select value={adMediaType} onChange={(e) => setAdMediaType(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', width: '120px', marginTop: '5px' }}>
                   <option value="image">صورة</option>
                   <option value="video">فيديو</option>
                 </select>
-                <input type="url" placeholder="رابط الصورة أو الفيديو المباشر" value={adMediaUrl} onChange={(e) => setAdMediaUrl(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
+                
+                {/* خانة الروابط المتعددة */}
+                <textarea 
+                  placeholder="روابط الصور (كل رابط بسطر جديد)..." 
+                  value={adMediaUrls} 
+                  onChange={(e) => setAdMediaUrls(e.target.value)} 
+                  style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1, minHeight: '100px' }} 
+                  required 
+                />
               </div>
 
               <button type="submit" disabled={isSavingAd} style={{ padding: '12px', borderRadius: '8px', border: 'none', backgroundColor: isSavingAd ? '#666' : '#10b981', color: 'white', cursor: isSavingAd ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}>
@@ -269,6 +285,7 @@ export default function Admin() {
                 <div>
                   <h3 style={{ margin: '0 0 5px 0', textDecoration: ad.status === 'sold' ? 'line-through' : 'none', opacity: ad.status === 'sold' ? 0.6 : 1 }}>{ad.title}</h3>
                   <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
+                  <span style={{color: '#64748b', fontSize: '0.8rem'}}>{ad.gallery && ad.gallery.length > 0 ? `+${ad.gallery.length + 1} صور` : 'صورة واحدة'}</span>
                 </div>
                 <div style={{ display: 'flex', gap: '5px' }}>
                   <button onClick={() => handleMarkSold(ad.id, ad.status)} style={{ padding: '8px 15px', borderRadius: '8px', border: 'none', backgroundColor: ad.status === 'sold' ? '#3b82f6' : 'rgba(245, 158, 11, 0.2)', color: ad.status === 'sold' ? 'white' : '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>

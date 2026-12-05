@@ -13,8 +13,8 @@ export default function PublicAds() {
   const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
   const [favorites, setFavorites] = useState([]);
   
-  // حالة الإعلان المفتوح حالياً
   const [selectedAd, setSelectedAd] = useState(null);
+  const [currentImage, setCurrentImage] = useState(null); // للتحكم بالصور داخل النافذة
 
   useEffect(() => {
     const savedFavs = JSON.parse(localStorage.getItem('fav_ads') || '[]');
@@ -50,7 +50,8 @@ export default function PublicAds() {
   };
 
   const handleAdClick = async (ad) => {
-    setSelectedAd(ad); // فتح النافذة
+    setSelectedAd(ad); 
+    setCurrentImage(ad.mediaUrl); // تعيين الصورة الأولى
     try {
       const adRef = doc(db, "ads", ad.id);
       await updateDoc(adRef, { views: increment(1) });
@@ -169,7 +170,11 @@ export default function PublicAds() {
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         
-        ::-webkit-scrollbar { width: 6px; }
+        .thumbnail { width: 70px; height: 70px; object-fit: cover; border-radius: 8px; cursor: pointer; opacity: 0.6; transition: all 0.2s; border: 2px solid transparent; }
+        .thumbnail:hover { opacity: 1; }
+        .thumbnail.active { opacity: 1; border-color: #3b82f6; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
       `}</style>
@@ -343,12 +348,24 @@ export default function PublicAds() {
             <div style={{ position: 'relative', width: '100%', maxHeight: '400px', overflow: 'hidden' }}>
               {selectedAd.mediaType === 'video' ? (
                 <video src={selectedAd.mediaUrl} autoPlay loop controls playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : selectedAd.mediaUrl ? (
-                <img src={selectedAd.mediaUrl} alt={selectedAd.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : currentImage ? (
+                <img src={currentImage} alt={selectedAd.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
                 <div style={{ width: '100%', height: '250px', backgroundColor: '#27272a', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#71717a' }}>لا توجد وسائط</div>
               )}
             </div>
+
+            {/* شريط الصور المصغرة */}
+            {selectedAd.mediaType === 'image' && selectedAd.gallery && selectedAd.gallery.length > 0 && (
+              <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', padding: '15px 25px 0 25px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                {/* الصورة الأساسية */}
+                <img src={selectedAd.mediaUrl} className={`thumbnail ${currentImage === selectedAd.mediaUrl ? 'active' : ''}`} onClick={() => setCurrentImage(selectedAd.mediaUrl)} />
+                {/* باقي الصور */}
+                {selectedAd.gallery.map((img, idx) => (
+                  <img key={idx} src={img} className={`thumbnail ${currentImage === img ? 'active' : ''}`} onClick={() => setCurrentImage(img)} />
+                ))}
+              </div>
+            )}
 
             <div style={{ padding: '25px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px' }}>
