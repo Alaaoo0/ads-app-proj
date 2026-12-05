@@ -9,7 +9,6 @@ export default function Admin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   
-  // Toast Notification State
   const [toast, setToast] = useState({ show: false, msg: '', type: 'success' });
 
   const showToast = (msg, type = 'success') => {
@@ -32,7 +31,6 @@ export default function Admin() {
   const [adCategory, setAdCategory] = useState('إلكترونيات');
   const [isSavingAd, setIsSavingAd] = useState(false);
 
-  // Editing State
   const [editingAd, setEditingAd] = useState(null);
 
   const [ads, setAds] = useState([]);
@@ -163,8 +161,12 @@ export default function Admin() {
         await updateDoc(doc(db, "ads", editingAd.id), adData);
         showToast('تم تعديل الإعلان بنجاح!', 'success');
       } else {
+        // توليد رقم إعلان قصير (من 1000 لـ 9999)
+        const shortId = Math.floor(1000 + Math.random() * 9000).toString();
+
         await addDoc(collection(db, "ads"), {
           ...adData,
+          shortId: shortId, // حفظ الرقم القصير
           status: 'available',
           views: 0,
           createdAt: serverTimestamp()
@@ -223,9 +225,8 @@ export default function Admin() {
   return (
     <div style={{ padding: '40px', backgroundColor: '#0f172a', color: 'white', minHeight: '100vh', fontFamily: 'system-ui, sans-serif' }} dir="rtl">
       
-      {/* Toast Notification */}
       {toast.show && (
-        <div className={`toast ${toast.type}`} style={{ position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)', padding: '15px 30px', borderRadius: '30px', color: 'white', fontWeight: 'bold', zIndex: 9999, backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.2)', backgroundColor: toast.type === 'success' ? 'rgba(16, 185, 129, 0.9)' : 'rgba(239, 68, 68, 0.9)', boxShadow: '0 10px 20px rgba(0,0,0,0.3)' }}>
+        <div style={{ position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)', padding: '15px 30px', borderRadius: '30px', color: 'white', fontWeight: 'bold', zIndex: 9999, backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.2)', backgroundColor: toast.type === 'success' ? 'rgba(16, 185, 129, 0.9)' : 'rgba(239, 68, 68, 0.9)', boxShadow: '0 10px 20px rgba(0,0,0,0.3)' }}>
           {toast.msg}
         </div>
       )}
@@ -337,7 +338,9 @@ export default function Admin() {
             {ads.map(ad => (
               <div key={ad.id} style={{ backgroundColor: '#0f172a', padding: '15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #334155' }}>
                 <div>
-                  <h3 style={{ margin: '0 0 5px 0', textDecoration: ad.status === 'sold' ? 'line-through' : 'none', opacity: ad.status === 'sold' ? 0.6 : 1 }}>{ad.title}</h3>
+                  <h3 style={{ margin: '0 0 5px 0', textDecoration: ad.status === 'sold' ? 'line-through' : 'none', opacity: ad.status === 'sold' ? 0.6 : 1 }}>
+                    #{ad.shortId || '---'} - {ad.title}
+                  </h3>
                   <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
                 </div>
                 <div style={{ display: 'flex', gap: '5px' }}>
