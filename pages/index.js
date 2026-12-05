@@ -14,7 +14,14 @@ export default function PublicAds() {
   const [favorites, setFavorites] = useState([]);
   
   const [selectedAd, setSelectedAd] = useState(null);
-  const [currentImage, setCurrentImage] = useState(null); // للتحكم بالصور داخل النافذة
+  const [currentImage, setCurrentImage] = useState(null);
+
+  // Toast State
+  const [toast, setToast] = useState({ show: false, msg: '' });
+  const showToast = (msg) => {
+    setToast({ show: true, msg });
+    setTimeout(() => setToast({ show: false, msg: '' }), 3000);
+  };
 
   useEffect(() => {
     const savedFavs = JSON.parse(localStorage.getItem('fav_ads') || '[]');
@@ -42,8 +49,10 @@ export default function PublicAds() {
     let newFavs;
     if (favorites.includes(id)) {
       newFavs = favorites.filter(favId => favId !== id);
+      showToast('تمت الإزالة من المفضلة');
     } else {
       newFavs = [...favorites, id];
+      showToast('تمت الإضافة للمفضلة ❤️');
     }
     setFavorites(newFavs);
     localStorage.setItem('fav_ads', JSON.stringify(newFavs));
@@ -51,7 +60,7 @@ export default function PublicAds() {
 
   const handleAdClick = async (ad) => {
     setSelectedAd(ad); 
-    setCurrentImage(ad.mediaUrl); // تعيين الصورة الأولى
+    setCurrentImage(ad.mediaUrl);
     try {
       const adRef = doc(db, "ads", ad.id);
       await updateDoc(adRef, { views: increment(1) });
@@ -82,7 +91,7 @@ export default function PublicAds() {
         await navigator.share(shareData);
       } else {
         await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
-        alert('تم نسخ رابط الإعلان يا boss man!');
+        showToast('تم نسخ رابط الإعلان!');
       }
     } catch (err) {
       console.log('Error sharing', err);
@@ -113,6 +122,13 @@ export default function PublicAds() {
   return (
     <div style={{ minHeight: '100vh', color: 'white', fontFamily: "'Cairo', system-ui, sans-serif", paddingBottom: '120px', position: 'relative' }} dir="rtl">
       
+      {/* Toast Notification */}
+      {toast.show && (
+        <div style={{ position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)', padding: '12px 25px', borderRadius: '30px', color: 'white', fontWeight: 'bold', zIndex: 9999, backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.2)', backgroundColor: 'rgba(59, 130, 246, 0.9)', boxShadow: '0 10px 20px rgba(0,0,0,0.3)', animation: 'slideDown 0.3s ease' }}>
+          {toast.msg}
+        </div>
+      )}
+
       <div style={{
         position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
         backgroundImage: 'url(https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop)', 
@@ -127,6 +143,8 @@ export default function PublicAds() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
         
+        @keyframes slideDown { from { top: -50px; opacity: 0; } to { top: 20px; opacity: 1; } }
+
         .card { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; cursor: pointer; }
         .card:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(59, 130, 246, 0.25); border-color: rgba(59, 130, 246, 0.6); }
         .card-img { transition: transform 0.6s ease; }
@@ -355,12 +373,9 @@ export default function PublicAds() {
               )}
             </div>
 
-            {/* شريط الصور المصغرة */}
             {selectedAd.mediaType === 'image' && selectedAd.gallery && selectedAd.gallery.length > 0 && (
               <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', padding: '15px 25px 0 25px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-                {/* الصورة الأساسية */}
                 <img src={selectedAd.mediaUrl} className={`thumbnail ${currentImage === selectedAd.mediaUrl ? 'active' : ''}`} onClick={() => setCurrentImage(selectedAd.mediaUrl)} />
-                {/* باقي الصور */}
                 {selectedAd.gallery.map((img, idx) => (
                   <img key={idx} src={img} className={`thumbnail ${currentImage === img ? 'active' : ''}`} onClick={() => setCurrentImage(img)} />
                 ))}

@@ -9,6 +9,14 @@ export default function Admin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   
+  // Toast Notification State
+  const [toast, setToast] = useState({ show: false, msg: '', type: 'success' });
+
+  const showToast = (msg, type = 'success') => {
+    setToast({ show: true, msg, type });
+    setTimeout(() => setToast({ show: false, msg: '', type: 'success' }), 3000);
+  };
+
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
@@ -19,10 +27,13 @@ export default function Admin() {
   const [adDesc, setAdDesc] = useState('');
   const [adPrice, setAdPrice] = useState('');
   const [adLocation, setAdLocation] = useState('');
-  const [adMediaUrls, setAdMediaUrls] = useState(''); // صار نص عشان يقبل كذا رابط
+  const [adMediaUrls, setAdMediaUrls] = useState('');
   const [adMediaType, setAdMediaType] = useState('image');
   const [adCategory, setAdCategory] = useState('إلكترونيات');
   const [isSavingAd, setIsSavingAd] = useState(false);
+
+  // Editing State
+  const [editingAd, setEditingAd] = useState(null);
 
   const [ads, setAds] = useState([]);
 
@@ -73,9 +84,9 @@ export default function Admin() {
     setIsSavingSettings(true);
     try {
       await setDoc(doc(db, "settings", "app"), { whatsappNumber }, { merge: true });
-      alert('تم حفظ رقم الواتساب بنجاح يا boss man!');
+      showToast('تم حفظ رقم الواتساب بنجاح!', 'success');
     } catch (err) {
-      alert('خطأ بالحفظ: ' + err.message);
+      showToast('خطأ: ' + err.message, 'error');
     }
     setIsSavingSettings(false);
   };
@@ -83,15 +94,16 @@ export default function Admin() {
   const handleAddCategory = async (e) => {
     e.preventDefault();
     if (!newCategory.trim()) return;
-    if (categories.includes(newCategory.trim())) return alert('هذا القسم موجود مسبقاً!');
+    if (categories.includes(newCategory.trim())) return showToast('هذا القسم موجود مسبقاً!', 'error');
     
     const updatedCats = [...categories, newCategory.trim()];
     try {
       await setDoc(doc(db, "settings", "app"), { categories: updatedCats }, { merge: true });
       setCategories(updatedCats);
       setNewCategory('');
+      showToast('تمت إضافة القسم!', 'success');
     } catch (err) {
-      alert('خطأ: ' + err.message);
+      showToast('خطأ: ' + err.message, 'error');
     }
   };
 
@@ -101,9 +113,27 @@ export default function Admin() {
       await setDoc(doc(db, "settings", "app"), { categories: updatedCats }, { merge: true });
       setCategories(updatedCats);
       if (adCategory === catToDelete) setAdCategory(updatedCats[0] || '');
+      showToast('تم مسح القسم!', 'success');
     } catch (err) {
-      alert('خطأ: ' + err.message);
+      showToast('خطأ: ' + err.message, 'error');
     }
+  };
+
+  const handleEditClick = (ad) => {
+    setEditingAd(ad);
+    setAdTitle(ad.title);
+    setAdDesc(ad.description);
+    setAdPrice(ad.price);
+    setAdLocation(ad.location);
+    setAdMediaUrls([ad.mediaUrl, ...(ad.gallery || [])].join('\n'));
+    setAdMediaType(ad.mediaType);
+    setAdCategory(ad.category);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const cancelEdit = () => {
+    setEditingAd(null);
+    setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrls(''); setAdMediaType('image');
   };
 
   const handleAddAd = async (e) => {
@@ -111,33 +141,40 @@ export default function Admin() {
     setIsSavingAd(true);
 
     try {
-      // تقسيم الروابط حسب السطر الجديد
       const urlsArray = adMediaUrls.split('\n').map(url => url.trim()).filter(url => url !== '');
-      
       if (urlsArray.length === 0) {
-        alert('الرجاء إدخال رابط واحد على الأقل!');
+        showToast('الرجاء إدخال رابط واحد على الأقل!', 'error');
         setIsSavingAd(false);
         return;
       }
 
-      await addDoc(collection(db, "ads"), {
+      const adData = {
         title: adTitle,
         description: adDesc,
         price: Number(adPrice),
         location: adLocation,
-        mediaUrl: urlsArray[0], // الصورة/الفيديو الأساسي
-        gallery: urlsArray.slice(1), // باقي الصور
+        mediaUrl: urlsArray[0],
+        gallery: urlsArray.slice(1),
         mediaType: adMediaType,
         category: adCategory,
-        status: 'available',
-        views: 0,
-        createdAt: serverTimestamp()
-      });
+      };
+
+      if (editingAd) {
+        await updateDoc(doc(db, "ads", editingAd.id), adData);
+        showToast('تم تعديل الإعلان بنجاح!', 'success');
+      } else {
+        await addDoc(collection(db, "ads"), {
+          ...adData,
+          status: 'available',
+          views: 0,
+          createdAt: serverTimestamp()
+        });
+        showToast('تم حفظ الإعلان الجديد!', 'success');
+      }
       
-      alert('تم حفظ الإعلان بنجاح يا boss man!');
-      setAdTitle(''); setAdDesc(''); setAdPrice(''); setAdLocation(''); setAdMediaUrls(''); setAdMediaType('image');
+      cancelEdit();
     } catch (err) {
-      alert('خطأ: ' + err.message);
+      showToast('خطأ: ' + err.message, 'error');
     }
     setIsSavingAd(false);
   };
@@ -147,8 +184,9 @@ export default function Admin() {
       await updateDoc(doc(db, "ads", id), {
         status: currentStatus === 'sold' ? 'available' : 'sold'
       });
+      showToast(currentStatus === 'sold' ? 'تم إرجاع الإعلان للبيع!' : 'تم وضع علامة تم البيع!', 'success');
     } catch (err) {
-      alert('خطأ: ' + err.message);
+      showToast('خطأ: ' + err.message, 'error');
     }
   };
 
@@ -156,8 +194,9 @@ export default function Admin() {
     if(window.confirm('متأكد بدك تحذف هالإعلان يا boss man؟')) {
       try {
         await deleteDoc(doc(db, "ads", id));
+        showToast('تم حذف الإعلان!', 'success');
       } catch (err) {
-        alert('خطأ بالحذف: ' + err.message);
+        showToast('خطأ بالحذف: ' + err.message, 'error');
       }
     }
   };
@@ -183,6 +222,14 @@ export default function Admin() {
 
   return (
     <div style={{ padding: '40px', backgroundColor: '#0f172a', color: 'white', minHeight: '100vh', fontFamily: 'system-ui, sans-serif' }} dir="rtl">
+      
+      {/* Toast Notification */}
+      {toast.show && (
+        <div className={`toast ${toast.type}`} style={{ position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)', padding: '15px 30px', borderRadius: '30px', color: 'white', fontWeight: 'bold', zIndex: 9999, backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.2)', backgroundColor: toast.type === 'success' ? 'rgba(16, 185, 129, 0.9)' : 'rgba(239, 68, 68, 0.9)', boxShadow: '0 10px 20px rgba(0,0,0,0.3)' }}>
+          {toast.msg}
+        </div>
+      )}
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', borderBottom: '1px solid #1e293b', paddingBottom: '15px' }}>
         <h1 style={{ margin: 0, color: '#3b82f6' }}>مرحبا يا boss man</h1>
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -236,8 +283,10 @@ export default function Admin() {
             </div>
           </div>
 
-          <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
-            <h2 style={{ marginTop: 0 }}>إضافة إعلان جديد</h2>
+          <div style={{ backgroundColor: editingAd ? '#1e293b' : '#1e293b', padding: '25px', borderRadius: '12px', border: editingAd ? '2px solid #3b82f6' : '1px solid #334155' }}>
+            <h2 style={{ marginTop: 0, color: editingAd ? '#3b82f6' : 'white' }}>
+              {editingAd ? '✏️ تعديل الإعلان' : 'إضافة إعلان جديد'}
+            </h2>
             <form onSubmit={handleAddAd} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
               <input type="text" placeholder="عنوان الغرض" value={adTitle} onChange={(e) => setAdTitle(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
               <textarea placeholder="وصف الغرض" value={adDesc} onChange={(e) => setAdDesc(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '80px' }} required />
@@ -257,8 +306,6 @@ export default function Admin() {
                   <option value="image">صورة</option>
                   <option value="video">فيديو</option>
                 </select>
-                
-                {/* خانة الروابط المتعددة */}
                 <textarea 
                   placeholder="روابط الصور (كل رابط بسطر جديد)..." 
                   value={adMediaUrls} 
@@ -268,9 +315,16 @@ export default function Admin() {
                 />
               </div>
 
-              <button type="submit" disabled={isSavingAd} style={{ padding: '12px', borderRadius: '8px', border: 'none', backgroundColor: isSavingAd ? '#666' : '#10b981', color: 'white', cursor: isSavingAd ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}>
-                {isSavingAd ? 'جاري الحفظ...' : 'حفظ الإعلان'}
-              </button>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button type="submit" disabled={isSavingAd} style={{ flex: 1, padding: '12px', borderRadius: '8px', border: 'none', backgroundColor: isSavingAd ? '#666' : (editingAd ? '#3b82f6' : '#10b981'), color: 'white', cursor: isSavingAd ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}>
+                  {isSavingAd ? 'جاري الحفظ...' : (editingAd ? 'حفظ التعديلات' : 'حفظ الإعلان')}
+                </button>
+                {editingAd && (
+                  <button type="button" onClick={cancelEdit} style={{ padding: '12px 20px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'transparent', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>
+                    إلغاء
+                  </button>
+                )}
+              </div>
             </form>
           </div>
 
@@ -285,15 +339,13 @@ export default function Admin() {
                 <div>
                   <h3 style={{ margin: '0 0 5px 0', textDecoration: ad.status === 'sold' ? 'line-through' : 'none', opacity: ad.status === 'sold' ? 0.6 : 1 }}>{ad.title}</h3>
                   <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
-                  <span style={{color: '#64748b', fontSize: '0.8rem'}}>{ad.gallery && ad.gallery.length > 0 ? `+${ad.gallery.length + 1} صور` : 'صورة واحدة'}</span>
                 </div>
                 <div style={{ display: 'flex', gap: '5px' }}>
+                  <button onClick={() => handleEditClick(ad)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#60a5fa', cursor: 'pointer', fontWeight: 'bold' }}>تعديل</button>
                   <button onClick={() => handleMarkSold(ad.id, ad.status)} style={{ padding: '8px 15px', borderRadius: '8px', border: 'none', backgroundColor: ad.status === 'sold' ? '#3b82f6' : 'rgba(245, 158, 11, 0.2)', color: ad.status === 'sold' ? 'white' : '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>
                     {ad.status === 'sold' ? 'إرجاع' : 'تم البيع'}
                   </button>
-                  <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>
-                    حذف
-                  </button>
+                  <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>حذف</button>
                 </div>
               </div>
             ))}
