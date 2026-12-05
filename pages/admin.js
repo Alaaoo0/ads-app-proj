@@ -17,7 +17,6 @@ export default function Admin() {
 
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [siteNotice, setSiteNotice] = useState('');
-  // روابط السوشيال ميديا
   const [socialInsta, setSocialInsta] = useState('');
   const [socialFacebook, setSocialFacebook] = useState('');
   const [socialTikTok, setSocialTikTok] = useState('');
@@ -93,11 +92,7 @@ export default function Admin() {
     setIsSavingSettings(true);
     try {
       await setDoc(doc(db, "settings", "app"), { 
-        whatsappNumber, 
-        siteNotice,
-        socialInsta,
-        socialFacebook,
-        socialTikTok
+        whatsappNumber, siteNotice, socialInsta, socialFacebook, socialTikTok
       }, { merge: true });
       showToast('تم حفظ الإعدادات بنجاح!', 'success');
     } catch (err) {
@@ -184,12 +179,7 @@ export default function Admin() {
       } else {
         const shortId = Math.floor(1000 + Math.random() * 9000).toString();
         await addDoc(collection(db, "ads"), {
-          ...adData,
-          shortId: shortId,
-          status: 'available',
-          isFeatured: false,
-          views: 0,
-          createdAt: serverTimestamp()
+          ...adData, shortId, status: 'available', isFeatured: false, views: 0, createdAt: serverTimestamp()
         });
         showToast('تم حفظ الإعلان الجديد!', 'success');
       }
@@ -203,9 +193,7 @@ export default function Admin() {
 
   const handleMarkSold = async (id, currentStatus) => {
     try {
-      await updateDoc(doc(db, "ads", id), {
-        status: currentStatus === 'sold' ? 'available' : 'sold'
-      });
+      await updateDoc(doc(db, "ads", id), { status: currentStatus === 'sold' ? 'available' : 'sold' });
       showToast(currentStatus === 'sold' ? 'تم إرجاع الإعلان للبيع!' : 'تم وضع علامة تم البيع!', 'success');
     } catch (err) {
       showToast('خطأ: ' + err.message, 'error');
@@ -214,9 +202,7 @@ export default function Admin() {
 
   const handleToggleFeatured = async (id, currentFeatured) => {
     try {
-      await updateDoc(doc(db, "ads", id), {
-        isFeatured: !currentFeatured
-      });
+      await updateDoc(doc(db, "ads", id), { isFeatured: !currentFeatured });
       showToast(!currentFeatured ? 'تم تثبيت الإعلان بنجاح!' : 'تم إلغاء تثبيت الإعلان!', 'success');
     } catch (err) {
       showToast('خطأ: ' + err.message, 'error');
@@ -264,6 +250,16 @@ export default function Admin() {
     );
   });
 
+  // حساب عدد الإعلانات لكل قسم للرسم البياني
+  const categoryStats = categories.map(cat => {
+    return {
+      name: cat,
+      count: ads.filter(a => a.category === cat).length
+    };
+  }).sort((a, b) => b.count - a.count);
+  
+  const maxCategoryCount = Math.max(...categoryStats.map(c => c.count), 1); // عشان نحدد طول البار
+
   return (
     <div style={{ padding: '40px', backgroundColor: '#0f172a', color: 'white', minHeight: '100vh', fontFamily: 'system-ui, sans-serif' }} dir="rtl">
       
@@ -296,21 +292,42 @@ export default function Admin() {
         </div>
       </div>
 
-      <div style={{ backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155', marginBottom: '30px' }}>
-        <h2 style={{ marginTop: 0, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '10px' }}>
-          🔥 الأكثر تفاعلاً (توب 3)
-        </h2>
-        <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
-          {topAds.map((ad, index) => (
-            <div key={ad.id} style={{ flex: 1, minWidth: '200px', backgroundColor: '#0f172a', padding: '15px', borderRadius: '8px', border: '1px solid #475569' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <span style={{ fontSize: '1.5rem', fontWeight: 'bold', color: index === 0 ? '#fbbf24' : (index === 1 ? '#94a3b8' : '#b45309') }}>#{index + 1}</span>
-                <span style={{ fontSize: '0.9rem', color: '#60a5fa' }}>👁️ {ad.views || 0} مشاهدة</span>
+      <div style={{ display: 'flex', gap: '30px', marginBottom: '30px', flexWrap: 'wrap' }}>
+        {/* الأكثر تفاعلاً */}
+        <div style={{ flex: 1, minWidth: '300px', backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155' }}>
+          <h2 style={{ marginTop: 0, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            🔥 الأكثر تفاعلاً (توب 3)
+          </h2>
+          <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
+            {topAds.map((ad, index) => (
+              <div key={ad.id} style={{ flex: 1, minWidth: '150px', backgroundColor: '#0f172a', padding: '15px', borderRadius: '8px', border: '1px solid #475569' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span style={{ fontSize: '1.5rem', fontWeight: 'bold', color: index === 0 ? '#fbbf24' : (index === 1 ? '#94a3b8' : '#b45309') }}>#{index + 1}</span>
+                  <span style={{ fontSize: '0.9rem', color: '#60a5fa' }}>👁️ {ad.views || 0}</span>
+                </div>
+                <h4 style={{ margin: '0 0 5px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ad.title}</h4>
+                <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price}</p>
               </div>
-              <h4 style={{ margin: '0 0 5px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ad.title}</h4>
-              <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price}</p>
-            </div>
-          ))}
+            ))}
+          </div>
+        </div>
+
+        {/* إحصائيات الأقسام (الرسم البياني) */}
+        <div style={{ flex: 1, minWidth: '300px', backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155' }}>
+          <h2 style={{ marginTop: 0, color: '#8b5cf6', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            📊 توزيع الإعلانات حسب الأقسام
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {categoryStats.map(stat => (
+              <div key={stat.name} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span style={{ width: '80px', fontSize: '0.9rem', color: '#cbd5e1' }}>{stat.name}</span>
+                <div style={{ flex: 1, backgroundColor: '#0f172a', height: '20px', borderRadius: '10px', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${(stat.count / maxCategoryCount) * 100}%`, backgroundColor: '#8b5cf6', borderRadius: '10px', transition: 'width 1s ease' }}></div>
+                </div>
+                <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#8b5cf6', width: '30px', textAlign: 'left' }}>{stat.count}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -321,22 +338,11 @@ export default function Admin() {
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
             <h2 style={{ marginTop: 0, color: '#f59e0b' }}>⚙️ إعدادات الموقع</h2>
             <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>رقم الواتساب:</label>
-              <input type="text" placeholder="مثلاً: 96170123456" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
-              
-              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>رسالة أعلى الموقع (اختياري):</label>
-              <textarea 
-                placeholder="مثلاً: أهلاً بكم في سوقنا الجديد!..." 
-                value={siteNotice} 
-                onChange={(e) => setSiteNotice(e.target.value)} 
-                style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '60px' }} 
-              />
-
-              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>روابط السوشيال ميديا (تظهر بالأسفل):</label>
+              <input type="text" placeholder="رقم الواتساب" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
+              <textarea placeholder="رسالة أعلى الموقع" value={siteNotice} onChange={(e) => setSiteNotice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '60px' }} />
               <input type="url" placeholder="رابط الانستغرام" value={socialInsta} onChange={(e) => setSocialInsta(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
               <input type="url" placeholder="رابط الفيسبوك" value={socialFacebook} onChange={(e) => setSocialFacebook(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
               <input type="url" placeholder="رابط التيك توك" value={socialTikTok} onChange={(e) => setSocialTikTok(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
-
               <button type="submit" disabled={isSavingSettings} style={{ padding: '10px', borderRadius: '8px', border: 'none', backgroundColor: '#f59e0b', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>
                 {isSavingSettings ? 'جاري الحفظ...' : 'تحديث الإعدادات'}
               </button>
@@ -346,7 +352,7 @@ export default function Admin() {
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
             <h2 style={{ marginTop: 0, color: '#8b5cf6' }}>📁 إدارة الأقسام</h2>
             <form onSubmit={handleAddCategory} style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-              <input type="text" placeholder="اسم القسم الجديد..." value={newCategory} onChange={(e) => setNewCategory(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} />
+              <input type="text" placeholder="اسم القسم..." value={newCategory} onChange={(e) => setNewCategory(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} />
               <button type="submit" style={{ padding: '12px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#8b5cf6', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>إضافة</button>
             </form>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
@@ -366,12 +372,10 @@ export default function Admin() {
             <form onSubmit={handleAddAd} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
               <input type="text" placeholder="عنوان الغرض" value={adTitle} onChange={(e) => setAdTitle(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
               <textarea placeholder="وصف الغرض" value={adDesc} onChange={(e) => setAdDesc(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '80px' }} required />
-              
               <div style={{ display: 'flex', gap: '10px' }}>
-                <input type="number" placeholder="السعر الحالي ($)" value={adPrice} onChange={(e) => setAdPrice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
-                <input type="number" placeholder="السعر قبل الخصم (اختياري)" value={adOriginalPrice} onChange={(e) => setAdOriginalPrice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} />
+                <input type="number" placeholder="السعر ($)" value={adPrice} onChange={(e) => setAdPrice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
+                <input type="number" placeholder="قبل الخصم" value={adOriginalPrice} onChange={(e) => setAdOriginalPrice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} />
               </div>
-
               <div style={{ display: 'flex', gap: '10px' }}>
                 <input type="text" placeholder="الموقع" value={adLocation} onChange={(e) => setAdLocation(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }} required />
                 <select value={adTag} onChange={(e) => setAdTag(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1 }}>
@@ -380,35 +384,22 @@ export default function Admin() {
                   <option value="⚡ عاجل للبيع">⚡ عاجل للبيع</option>
                 </select>
               </div>
-
               <select value={adCategory} onChange={(e) => setAdCategory(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required>
-                {categories.map(cat => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
+                {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
               </select>
-              
               <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
                 <select value={adMediaType} onChange={(e) => setAdMediaType(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', width: '120px', marginTop: '5px' }}>
                   <option value="image">صورة</option>
                   <option value="video">فيديو</option>
                 </select>
-                <textarea 
-                  placeholder="روابط الصور (كل رابط بسطر جديد)..." 
-                  value={adMediaUrls} 
-                  onChange={(e) => setAdMediaUrls(e.target.value)} 
-                  style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1, minHeight: '100px' }} 
-                  required 
-                />
+                <textarea placeholder="روابط الصور..." value={adMediaUrls} onChange={(e) => setAdMediaUrls(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', flex: 1, minHeight: '80px' }} required />
               </div>
-
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button type="submit" disabled={isSavingAd} style={{ flex: 1, padding: '12px', borderRadius: '8px', border: 'none', backgroundColor: isSavingAd ? '#666' : (editingAd ? '#3b82f6' : '#10b981'), color: 'white', cursor: isSavingAd ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}>
                   {isSavingAd ? 'جاري الحفظ...' : (editingAd ? 'حفظ التعديلات' : 'حفظ الإعلان')}
                 </button>
                 {editingAd && (
-                  <button type="button" onClick={cancelEdit} style={{ padding: '12px 20px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'transparent', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>
-                    إلغاء
-                  </button>
+                  <button type="button" onClick={cancelEdit} style={{ padding: '12px 20px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'transparent', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>إلغاء</button>
                 )}
               </div>
             </form>
@@ -417,42 +408,27 @@ export default function Admin() {
         </div>
 
         <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', flex: '1', minWidth: '300px', border: '1px solid #334155' }}>
-          
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-            <h2 style={{ marginTop: 0, marginBottom: 0 }}>الإعلانات الحالية ({ads.length})</h2>
+            <h2 style={{ marginTop: 0, marginBottom: 0 }}>الإعلانات ({ads.length})</h2>
           </div>
-
           <div style={{ marginBottom: '20px' }}>
-            <input 
-              type="text" 
-              placeholder="🔍 ابحث برقم الإعلان أو العنوان..." 
-              value={adminSearchTerm} 
-              onChange={(e) => setAdminSearchTerm(e.target.value)} 
-              style={{ width: '100%', padding: '12px 15px', borderRadius: '8px', border: '1px solid #475569', backgroundColor: '#0f172a', color: 'white', boxSizing: 'border-box' }} 
-            />
+            <input type="text" placeholder="🔍 بحث..." value={adminSearchTerm} onChange={(e) => setAdminSearchTerm(e.target.value)} style={{ width: '100%', padding: '12px 15px', borderRadius: '8px', border: '1px solid #475569', backgroundColor: '#0f172a', color: 'white', boxSizing: 'border-box' }} />
           </div>
-
           {ads.length === 0 ? <p style={{ color: '#94a3b8' }}>ما في إعلانات بعد.</p> : null}
-          {ads.length > 0 && filteredAdminAds.length === 0 ? <p style={{ color: '#94a3b8' }}>ما في إعلانات تطابق بحثك.</p> : null}
-
+          {ads.length > 0 && filteredAdminAds.length === 0 ? <p style={{ color: '#94a3b8' }}>ما في نتائج.</p> : null}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
             {filteredAdminAds.map(ad => (
               <div key={ad.id} style={{ backgroundColor: '#0f172a', padding: '15px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: ad.isFeatured ? '1px solid #f59e0b' : '1px solid #334155' }}>
                 <div>
                   <h3 style={{ margin: '0 0 5px 0', textDecoration: ad.status === 'sold' ? 'line-through' : 'none', opacity: ad.status === 'sold' ? 0.6 : 1 }}>
                     <span style={{ color: '#f59e0b', marginLeft: '5px' }}>#{ad.shortId || '---'}</span> - {ad.title}
-                    {ad.tag && <span style={{ marginRight: '5px', fontSize: '0.8rem', color: '#ef4444' }}>{ad.tag}</span>}
                   </h3>
-                  <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} {ad.originalPrice && <span style={{textDecoration: 'line-through', color:'#94a3b8', fontSize:'0.8rem', marginRight:'5px'}}>${ad.originalPrice}</span>} <span style={{color: '#94a3b8', fontSize: '0.8rem', marginRight: '10px'}}>({ad.category})</span></p>
+                  <p style={{ margin: 0, color: '#10b981', fontWeight: 'bold' }}>${ad.price} <span style={{color: '#94a3b8', fontSize: '0.8rem'}}>({ad.category})</span></p>
                 </div>
                 <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                  <button onClick={() => handleToggleFeatured(ad.id, ad.isFeatured)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #f59e0b', backgroundColor: ad.isFeatured ? 'rgba(245, 158, 11, 0.2)' : 'transparent', color: '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>
-                    {ad.isFeatured ? 'إلغاء التثبيت' : 'تثبيت'}
-                  </button>
+                  <button onClick={() => handleToggleFeatured(ad.id, ad.isFeatured)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #f59e0b', backgroundColor: ad.isFeatured ? 'rgba(245, 158, 11, 0.2)' : 'transparent', color: '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>{ad.isFeatured ? 'إلغاء' : 'تثبيت'}</button>
                   <button onClick={() => handleEditClick(ad)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#60a5fa', cursor: 'pointer', fontWeight: 'bold' }}>تعديل</button>
-                  <button onClick={() => handleMarkSold(ad.id, ad.status)} style={{ padding: '8px 15px', borderRadius: '8px', border: 'none', backgroundColor: ad.status === 'sold' ? '#3b82f6' : 'rgba(245, 158, 11, 0.2)', color: ad.status === 'sold' ? 'white' : '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>
-                    {ad.status === 'sold' ? 'إرجاع' : 'تم البيع'}
-                  </button>
+                  <button onClick={() => handleMarkSold(ad.id, ad.status)} style={{ padding: '8px 15px', borderRadius: '8px', border: 'none', backgroundColor: ad.status === 'sold' ? '#3b82f6' : 'rgba(245, 158, 11, 0.2)', color: ad.status === 'sold' ? 'white' : '#f59e0b', cursor: 'pointer', fontWeight: 'bold' }}>{ad.status === 'sold' ? 'إرجاع' : 'تم البيع'}</button>
                   <button onClick={() => handleDelete(ad.id)} style={{ padding: '8px 15px', borderRadius: '8px', border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>حذف</button>
                 </div>
               </div>
