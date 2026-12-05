@@ -20,6 +20,7 @@ export default function PublicAds() {
   
   const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
   const [favorites, setFavorites] = useState([]);
+  const [recentAds, setRecentAds] = useState([]); // الإعلانات المشاهدة مؤخراً
   
   const [selectedAd, setSelectedAd] = useState(null);
   const [currentImage, setCurrentImage] = useState(null);
@@ -34,6 +35,9 @@ export default function PublicAds() {
   useEffect(() => {
     const savedFavs = JSON.parse(localStorage.getItem('fav_ads') || '[]');
     setFavorites(savedFavs);
+    
+    const savedRecent = JSON.parse(localStorage.getItem('recent_ads') || '[]');
+    setRecentAds(savedRecent);
 
     const fetchSettings = async () => {
       const docRef = doc(db, "settings", "app");
@@ -82,6 +86,12 @@ export default function PublicAds() {
   const handleAdClick = async (ad) => {
     setSelectedAd(ad); 
     setCurrentImage(ad.mediaUrl);
+    
+    // إضافة الإعلان لقائمة المشاهدة مؤخراً
+    let newRecent = [ad.id, ...recentAds.filter(id => id !== ad.id)].slice(0, 5);
+    setRecentAds(newRecent);
+    localStorage.setItem('recent_ads', JSON.stringify(newRecent));
+
     try {
       const adRef = doc(db, "ads", ad.id);
       await updateDoc(adRef, { views: increment(1) });
@@ -147,6 +157,9 @@ export default function PublicAds() {
     if (sortBy === 'views') return (b.views || 0) - (a.views || 0);
     return 0;
   });
+
+  // جلب تفاصيل الإعلانات المشاهدة مؤخراً
+  const recentAdsDetails = ads.filter(ad => recentAds.includes(ad.id));
 
   if (loading) return (
     <div style={{ backgroundColor: '#09090b', color: 'white', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column', gap: '20px' }}>
@@ -219,6 +232,10 @@ export default function PublicAds() {
 
         .featured-card { border: 2px solid #f59e0b !important; box-shadow: 0 0 15px rgba(245, 158, 11, 0.2) !important; }
         .featured-badge { position: absolute; top: 60px; right: 15px; background: linear-gradient(45deg, #f59e0b, #fbbf24); color: black; padding: 4px 10px; border-radius: 10px; font-weight: bold; font-size: 0.8rem; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        
+        .tag-badge { position: absolute; top: 100px; right: 15px; background: rgba(239, 68, 68, 0.9); color: white; padding: 4px 10px; border-radius: 10px; font-weight: bold; font-size: 0.8rem; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.3); backdrop-filter: blur(5px); }
+
+        .discount-badge { position: absolute; bottom: 15px; left: 15px; background: #ef4444; color: white; padding: 5px 10px; border-radius: 8px; font-weight: bold; font-size: 0.9rem; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
 
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px; animation: fadeIn 0.3s ease; }
         .modal-content { width: 100%; maxWidth: 600px; maxHeight: 90vh; overflowY: auto; borderRadius: 20px; position: relative; background: #18181b; border: 1px solid rgba(255,255,255,0.1); animation: slideUp 0.3s ease; }
@@ -305,7 +322,28 @@ export default function PublicAds() {
         </div>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '25px', maxWidth: '1300px', margin: '40px auto', padding: '0 20px' }}>
+      {/* شوهد مؤخراً */}
+      {recentAdsDetails.length > 0 && (
+        <div style={{ maxWidth: '1300px', margin: '20px auto 0', padding: '0 20px' }}>
+          <h3 style={{ color: '#a1a1aa', fontSize: '1rem', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            شوهد مؤخراً
+          </h3>
+          <div style={{ display: 'flex', gap: '15px', overflowX: 'auto', paddingBottom: '10px' }}>
+            {recentAdsDetails.map(ad => (
+              <div key={ad.id} onClick={() => handleAdClick(ad)} style={{ minWidth: '150px', backgroundColor: 'rgba(24,24,27,0.6)', borderRadius: '10px', padding: '10px', cursor: 'pointer', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <img src={ad.mediaUrl} style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} alt={ad.title} />
+                <div>
+                  <h4 style={{ margin: 0, fontSize: '0.8rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '80px' }}>{ad.title}</h4>
+                  <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: 'bold' }}>${ad.price}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '25px', maxWidth: '1300px', margin: '20px auto 40px', padding: '0 20px' }}>
         {filteredAds.length === 0 ? (
           <div style={{ textAlign: 'center', gridColumn: '1/-1', padding: '50px 0', color: '#e4e4e7' }}>
             <svg width="60" height="60" fill="none" stroke="currentColor" strokeWidth="1" viewBox="0 0 24 24" style={{ margin: '0 auto 20px', display: 'block' }}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
@@ -319,6 +357,12 @@ export default function PublicAds() {
           const isFav = favorites.includes(ad.id);
           const ytId = getYouTubeId(ad.mediaUrl);
           
+          // حساب نسبة الخصم
+          let discountPercent = 0;
+          if (ad.originalPrice && ad.originalPrice > ad.price) {
+            discountPercent = Math.round(((ad.originalPrice - ad.price) / ad.originalPrice) * 100);
+          }
+          
           return (
           <div key={ad.id} className={`card glass ${ad.isFeatured ? 'featured-card' : ''}`} onClick={() => handleAdClick(ad)} style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: isSold ? 0.7 : 1 }}>
             
@@ -329,6 +373,10 @@ export default function PublicAds() {
               
               {ad.isFeatured && (
                 <div className="featured-badge">⭐ مميز</div>
+              )}
+              
+              {ad.tag && (
+                <div className="tag-badge">{ad.tag}</div>
               )}
 
               <div className="fav-btn" onClick={(e) => { e.stopPropagation(); toggleFavorite(ad.id); }}>
@@ -355,13 +403,21 @@ export default function PublicAds() {
               ) : (
                 <div style={{ width: '100%', height: '100%', backgroundColor: '#27272a', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#71717a' }}>لا توجد وسائط</div>
               )}
+              
+              {discountPercent > 0 && !isSold && (
+                <div className="discount-badge">-{discountPercent}%</div>
+              )}
+              
               <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '80px', background: 'linear-gradient(to top, #18181b, transparent)' }}></div>
             </div>
 
             <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', flex: 1 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
                 <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: '700', color: '#f4f4f5', textDecoration: isSold ? 'line-through' : 'none' }}>{ad.title}</h2>
-                <span style={{ fontSize: '1.5rem', fontWeight: '900', color: isSold ? '#71717a' : '#10b981', whiteSpace: 'nowrap' }}>${ad.price}</span>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                  {ad.originalPrice && <span style={{ fontSize: '1rem', color: '#a1a1aa', textDecoration: 'line-through' }}>${ad.originalPrice}</span>}
+                  <span style={{ fontSize: '1.5rem', fontWeight: '900', color: isSold ? '#71717a' : '#10b981', whiteSpace: 'nowrap' }}>${ad.price}</span>
+                </div>
               </div>
               
               <p style={{ color: '#d4d4d8', margin: '0 0 15px 0', fontSize: '0.95rem', lineHeight: '1.5', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1 }}>{ad.description}</p>
@@ -450,7 +506,10 @@ export default function PublicAds() {
             <div style={{ padding: '25px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px' }}>
                 <h2 style={{ margin: 0, fontSize: '1.8rem', fontWeight: '700', color: '#f4f4f5' }}>{selectedAd.title}</h2>
-                <span style={{ fontSize: '1.8rem', fontWeight: '900', color: '#10b981', whiteSpace: 'nowrap' }}>${selectedAd.price}</span>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                  {selectedAd.originalPrice && <span style={{ fontSize: '1.2rem', color: '#a1a1aa', textDecoration: 'line-through' }}>${selectedAd.originalPrice}</span>}
+                  <span style={{ fontSize: '1.8rem', fontWeight: '900', color: '#10b981', whiteSpace: 'nowrap' }}>${selectedAd.price}</span>
+                </div>
               </div>
 
               <div style={{ display: 'flex', gap: '15px', marginBottom: '20px', flexWrap: 'wrap' }}>
@@ -468,6 +527,11 @@ export default function PublicAds() {
                 <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)', padding: '6px 12px', borderRadius: '10px', fontWeight: 'bold' }}>
                   رقم الإعلان: #{selectedAd.shortId || '---'}
                 </span>
+                {selectedAd.tag && (
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'white', backgroundColor: 'rgba(239, 68, 68, 0.9)', padding: '6px 12px', borderRadius: '10px', fontWeight: 'bold' }}>
+                    {selectedAd.tag}
+                  </span>
+                )}
               </div>
 
               <div style={{ backgroundColor: 'rgba(255,255,255,0.03)', padding: '15px', borderRadius: '12px', marginBottom: '25px', border: '1px solid rgba(255,255,255,0.05)' }}>
