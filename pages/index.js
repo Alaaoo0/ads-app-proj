@@ -14,13 +14,14 @@ export default function PublicAds() {
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [whatsappNumber, setWhatsappNumber] = useState("96170000000");
+  const [siteNotice, setSiteNotice] = useState(''); // حالة النص الإداري
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("الكل");
   const [sortBy, setSortBy] = useState("newest");
   
   const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
   const [favorites, setFavorites] = useState([]);
-  const [recentAds, setRecentAds] = useState([]); // الإعلانات المشاهدة مؤخراً
+  const [recentAds, setRecentAds] = useState([]); 
   
   const [selectedAd, setSelectedAd] = useState(null);
   const [currentImage, setCurrentImage] = useState(null);
@@ -44,6 +45,7 @@ export default function PublicAds() {
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         if (docSnap.data().whatsappNumber) setWhatsappNumber(docSnap.data().whatsappNumber);
+        setSiteNotice(docSnap.data().siteNotice || ''); // جلب النص الإداري
         if (docSnap.data().categories) setCategories(docSnap.data().categories);
       }
     };
@@ -87,7 +89,6 @@ export default function PublicAds() {
     setSelectedAd(ad); 
     setCurrentImage(ad.mediaUrl);
     
-    // إضافة الإعلان لقائمة المشاهدة مؤخراً
     let newRecent = [ad.id, ...recentAds.filter(id => id !== ad.id)].slice(0, 5);
     setRecentAds(newRecent);
     localStorage.setItem('recent_ads', JSON.stringify(newRecent));
@@ -158,7 +159,6 @@ export default function PublicAds() {
     return 0;
   });
 
-  // جلب تفاصيل الإعلانات المشاهدة مؤخراً
   const recentAdsDetails = ads.filter(ad => recentAds.includes(ad.id));
 
   if (loading) return (
@@ -322,7 +322,14 @@ export default function PublicAds() {
         </div>
       </header>
 
-      {/* شوهد مؤخراً */}
+      {/* النص الإداري (البانر) */}
+      {siteNotice && (
+        <div className="glass" style={{ maxWidth: '800px', margin: '20px auto 0', padding: '15px 20px', borderRadius: '15px', border: '1px solid rgba(59, 130, 246, 0.3)', backgroundColor: 'rgba(59, 130, 246, 0.1)', display: 'flex', alignItems: 'center', gap: '15px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
+          <span style={{ fontSize: '1.5rem' }}>📢</span>
+          <p style={{ margin: 0, color: '#e4e4e7', fontSize: '1rem', lineHeight: '1.5', fontWeight: 'bold' }}>{siteNotice}</p>
+        </div>
+      )}
+
       {recentAdsDetails.length > 0 && (
         <div style={{ maxWidth: '1300px', margin: '20px auto 0', padding: '0 20px' }}>
           <h3 style={{ color: '#a1a1aa', fontSize: '1rem', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -357,7 +364,6 @@ export default function PublicAds() {
           const isFav = favorites.includes(ad.id);
           const ytId = getYouTubeId(ad.mediaUrl);
           
-          // حساب نسبة الخصم
           let discountPercent = 0;
           if (ad.originalPrice && ad.originalPrice > ad.price) {
             discountPercent = Math.round(((ad.originalPrice - ad.price) / ad.originalPrice) * 100);
