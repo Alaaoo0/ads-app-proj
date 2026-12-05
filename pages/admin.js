@@ -16,17 +16,17 @@ export default function Admin() {
   };
 
   const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [siteNotice, setSiteNotice] = useState(''); // حالة النص الإداري
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
   const [categories, setCategories] = useState(['سيارات', 'إلكترونيات', 'عقارات', 'أثاث', 'أخرى']);
   const [newCategory, setNewCategory] = useState('');
 
-  // Ad Form States
   const [adTitle, setAdTitle] = useState('');
   const [adDesc, setAdDesc] = useState('');
   const [adPrice, setAdPrice] = useState('');
-  const [adOriginalPrice, setAdOriginalPrice] = useState(''); // سعر قبل الخصم
-  const [adTag, setAdTag] = useState(''); // الوسم
+  const [adOriginalPrice, setAdOriginalPrice] = useState('');
+  const [adTag, setAdTag] = useState('');
   const [adLocation, setAdLocation] = useState('');
   const [adMediaUrls, setAdMediaUrls] = useState('');
   const [adMediaType, setAdMediaType] = useState('image');
@@ -57,6 +57,7 @@ export default function Admin() {
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         setWhatsappNumber(docSnap.data().whatsappNumber || '');
+        setSiteNotice(docSnap.data().siteNotice || ''); // جلب النص الإداري
         if (docSnap.data().categories) {
           setCategories(docSnap.data().categories);
           setAdCategory(docSnap.data().categories[0] || 'أخرى');
@@ -83,8 +84,9 @@ export default function Admin() {
     e.preventDefault();
     setIsSavingSettings(true);
     try {
-      await setDoc(doc(db, "settings", "app"), { whatsappNumber }, { merge: true });
-      showToast('تم حفظ رقم الواتساب بنجاح!', 'success');
+      // حفظ الرقم والنص الإداري سوا
+      await setDoc(doc(db, "settings", "app"), { whatsappNumber, siteNotice }, { merge: true });
+      showToast('تم حفظ الإعدادات بنجاح!', 'success');
     } catch (err) {
       showToast('خطأ: ' + err.message, 'error');
     }
@@ -304,11 +306,21 @@ export default function Admin() {
         <div style={{ flex: '1', minWidth: '300px', display: 'flex', flexDirection: 'column', gap: '30px' }}>
           
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
-            <h2 style={{ marginTop: 0, color: '#f59e0b' }}>⚙️ إعدادات الواتساب</h2>
+            <h2 style={{ marginTop: 0, color: '#f59e0b' }}>⚙️ إعدادات الموقع</h2>
             <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>رقم الواتساب:</label>
               <input type="text" placeholder="مثلاً: 96170123456" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
+              
+              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>رسالة أو إعلان يظهر أعلى الموقع (اختياري):</label>
+              <textarea 
+                placeholder="مثلاً: أهلاً بكم في سوقنا الجديد! خصومات حصرية هذا الأسبوع..." 
+                value={siteNotice} 
+                onChange={(e) => setSiteNotice(e.target.value)} 
+                style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '80px' }} 
+              />
+
               <button type="submit" disabled={isSavingSettings} style={{ padding: '10px', borderRadius: '8px', border: 'none', backgroundColor: '#f59e0b', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>
-                {isSavingSettings ? 'جاري الحفظ...' : 'تحديث الرقم'}
+                {isSavingSettings ? 'جاري الحفظ...' : 'تحديث الإعدادات'}
               </button>
             </form>
           </div>
