@@ -220,6 +220,31 @@ export default function Admin() {
     }
   };
 
+  // تصدير CSV
+  const handleExportCSV = () => {
+    const headers = ['رقم الإعلان', 'العنوان', 'السعر', 'القسم', 'الموقع', 'الحالة', 'المشاهدات', 'التاريخ'];
+    const csvRows = ads.map(ad => [
+      ad.shortId || ad.id,
+      `"${ad.title}"`,
+      ad.price,
+      `"${ad.category}"`,
+      `"${ad.location}"`,
+      ad.status === 'sold' ? 'تم البيع' : 'متاح',
+      ad.views || 0,
+      ad.createdAt ? new Date(ad.createdAt.seconds * 1000).toLocaleDateString('ar-EG') : 'غير محدد'
+    ]);
+    
+    const csvContent = [headers.join(','), ...csvRows.map(row => row.join(','))].join('\n');
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' }); // BOM for Arabic support in Excel
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'ads_export.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   if (!user) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#0f172a', color: 'white', fontFamily: 'system-ui, sans-serif' }}>
@@ -250,15 +275,11 @@ export default function Admin() {
     );
   });
 
-  // حساب عدد الإعلانات لكل قسم للرسم البياني
   const categoryStats = categories.map(cat => {
-    return {
-      name: cat,
-      count: ads.filter(a => a.category === cat).length
-    };
+    return { name: cat, count: ads.filter(a => a.category === cat).length };
   }).sort((a, b) => b.count - a.count);
   
-  const maxCategoryCount = Math.max(...categoryStats.map(c => c.count), 1); // عشان نحدد طول البار
+  const maxCategoryCount = Math.max(...categoryStats.map(c => c.count), 1);
 
   return (
     <div style={{ padding: '40px', backgroundColor: '#0f172a', color: 'white', minHeight: '100vh', fontFamily: 'system-ui, sans-serif' }} dir="rtl">
@@ -272,6 +293,10 @@ export default function Admin() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', borderBottom: '1px solid #1e293b', paddingBottom: '15px' }}>
         <h1 style={{ margin: 0, color: '#3b82f6' }}>مرحبا يا boss man</h1>
         <div style={{ display: 'flex', gap: '10px' }}>
+          <button onClick={handleExportCSV} style={{ padding: '10px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#10b981', color: 'white', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            تصدير Excel
+          </button>
           <a href="/" style={{ padding: '10px 20px', borderRadius: '8px', textDecoration: 'none', backgroundColor: '#334155', color: 'white', fontWeight: 'bold' }}>الموقع</a>
           <button onClick={handleLogout} style={{ padding: '10px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#ef4444', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>تسجيل خروج</button>
         </div>
@@ -293,7 +318,6 @@ export default function Admin() {
       </div>
 
       <div style={{ display: 'flex', gap: '30px', marginBottom: '30px', flexWrap: 'wrap' }}>
-        {/* الأكثر تفاعلاً */}
         <div style={{ flex: 1, minWidth: '300px', backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155' }}>
           <h2 style={{ marginTop: 0, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '10px' }}>
             🔥 الأكثر تفاعلاً (توب 3)
@@ -312,7 +336,6 @@ export default function Admin() {
           </div>
         </div>
 
-        {/* إحصائيات الأقسام (الرسم البياني) */}
         <div style={{ flex: 1, minWidth: '300px', backgroundColor: '#1e293b', padding: '20px', borderRadius: '12px', border: '1px solid #334155' }}>
           <h2 style={{ marginTop: 0, color: '#8b5cf6', display: 'flex', alignItems: 'center', gap: '10px' }}>
             📊 توزيع الإعلانات حسب الأقسام
@@ -332,7 +355,6 @@ export default function Admin() {
       </div>
 
       <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
-        
         <div style={{ flex: '1', minWidth: '300px', display: 'flex', flexDirection: 'column', gap: '30px' }}>
           
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
