@@ -35,6 +35,10 @@ export default function PublicAds() {
   const [currentImage, setCurrentImage] = useState(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
+  // PWA State
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [showPwaBanner, setShowPwaBanner] = useState(false);
+
   const [toast, setToast] = useState({ show: false, msg: '' });
   const showToast = (msg) => {
     setToast({ show: true, msg });
@@ -68,7 +72,6 @@ export default function PublicAds() {
       setAds(adsData);
       setLoading(false);
 
-      // التحقق من وجود رابط إعلان مباشر (Deep Linking)
       if (router.query.ad) {
         const adIdFromUrl = router.query.ad;
         const foundAd = adsData.find(a => a.id === adIdFromUrl);
@@ -88,11 +91,31 @@ export default function PublicAds() {
     };
     window.addEventListener('scroll', handleScroll);
 
+    // PWA Event Listener
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setShowPwaBanner(true);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
     return () => {
       unsubscribe();
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
   }, [router.query.ad]);
+
+  const handleInstallClick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setShowPwaBanner(false);
+      }
+      setDeferredPrompt(null);
+    }
+  };
 
   const toggleFavorite = (id) => {
     let newFavs;
@@ -111,7 +134,6 @@ export default function PublicAds() {
     setSelectedAd(ad); 
     setCurrentImage(ad.mediaUrl);
     
-    // تحديث الرابط فوق بدون ما يعمل Refresh
     router.push(`?ad=${ad.id}`, undefined, { shallow: true });
 
     let newRecent = [ad.id, ...recentAds.filter(id => id !== ad.id)].slice(0, 5);
@@ -128,7 +150,6 @@ export default function PublicAds() {
 
   const closeModal = () => {
     setSelectedAd(null);
-    // إزالة الرابط من فوق لما نسكر الإعلان
     router.push('/', undefined, { shallow: true });
   };
 
@@ -233,6 +254,7 @@ export default function PublicAds() {
         
         @keyframes slideDown { from { top: -50px; opacity: 0; } to { top: 20px; opacity: 1; } }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        @keyframes slideUpFade { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
         .card { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; cursor: pointer; }
         .card:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(59, 130, 246, 0.25); border-color: rgba(59, 130, 246, 0.6); }
@@ -294,6 +316,10 @@ export default function PublicAds() {
         .social-icon { color: #a1a1aa; transition: all 0.3s; }
         .social-icon:hover { color: white; transform: scale(1.2); }
 
+        .pwa-banner { position: fixed; bottom: 20px; right: 50%; transform: translateX(50%); background: rgba(24, 24, 27, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(59, 130, 246, 0.5); padding: 15px 20px; border-radius: 15px; display: flex; align-items: center; gap: 15px; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: slideUpFade 0.5s ease forwards; }
+        .pwa-btn { background: #3b82f6; color: white; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+        .pwa-btn:hover { background: #2563eb; }
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
@@ -338,11 +364,14 @@ export default function PublicAds() {
           <div onClick={() => setSelectedCategory('المفضلة')} className="category-chip" style={{ padding: '8px 16px', borderRadius: '20px', border: selectedCategory === 'المفضلة' ? '1px solid #ef4444' : '1px solid rgba(255,255,255,0.2)', fontSize: '0.9rem', color: selectedCategory === 'المفضلة' ? '#f87171' : '#d4d4d8', backgroundColor: selectedCategory === 'المفضلة' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', gap: '5px' }}>
             ❤️ المفضلة
           </div>
-          {['الكل', ...categories].map(cat => (
-            <div key={cat} onClick={() => setSelectedCategory(cat)} className="category-chip" style={{ padding: '8px 16px', borderRadius: '20px', border: selectedCategory === cat ? '1px solid #3b82f6' : '1px solid rgba(255,255,255,0.2)', fontSize: '0.9rem', color: selectedCategory === cat ? '#60a5fa' : '#d4d4d8', backgroundColor: selectedCategory === cat ? 'rgba(59, 130, 246, 0.2)' : 'rgba(0,0,0,0.4)' }}>
-              {cat}
-            </div>
-          ))}
+          {['الكل', ...categories].map(cat => {
+            const count = ads.filter(a => a.category === cat).length;
+            return (
+              <div key={cat} onClick={() => setSelectedCategory(cat)} className="category-chip" style={{ padding: '8px 16px', borderRadius: '20px', border: selectedCategory === cat ? '1px solid #3b82f6' : '1px solid rgba(255,255,255,0.2)', fontSize: '0.9rem', color: selectedCategory === cat ? '#60a5fa' : '#d4d4d8', backgroundColor: selectedCategory === cat ? 'rgba(59, 130, 246, 0.2)' : 'rgba(0,0,0,0.4)' }}>
+                {cat} <span style={{ fontSize: '0.75rem', opacity: 0.7 }}>({cat === 'الكل' ? ads.length : count})</span>
+              </div>
+            );
+          })}
         </div>
       </header>
 
@@ -599,6 +628,19 @@ export default function PublicAds() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* PWA Install Banner */}
+      {showPwaBanner && (
+        <div className="pwa-banner">
+          <div style={{ fontSize: '1.5rem' }}>📱</div>
+          <div>
+            <h4 style={{ margin: '0 0 5px 0', color: 'white', fontSize: '0.95rem' }}>ثبت التطبيق على شاشتك!</h4>
+            <p style={{ margin: 0, color: '#a1a1aa', fontSize: '0.8rem' }}>تجربة أسرع وأسهل بدون متصفح.</p>
+          </div>
+          <button onClick={handleInstallClick} className="pwa-btn">تثبيت</button>
+          <button onClick={() => setShowPwaBanner(false)} style={{ background: 'none', border: 'none', color: '#71717a', cursor: 'pointer', fontSize: '1.2rem', padding: '0 5px' }}>×</button>
         </div>
       )}
 
