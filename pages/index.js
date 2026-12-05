@@ -14,7 +14,7 @@ export default function PublicAds() {
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [whatsappNumber, setWhatsappNumber] = useState("96170000000");
-  const [siteNotice, setSiteNotice] = useState(''); // حالة النص الإداري
+  const [siteNotice, setSiteNotice] = useState('');
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("الكل");
   const [sortBy, setSortBy] = useState("newest");
@@ -45,7 +45,7 @@ export default function PublicAds() {
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         if (docSnap.data().whatsappNumber) setWhatsappNumber(docSnap.data().whatsappNumber);
-        setSiteNotice(docSnap.data().siteNotice || ''); // جلب النص الإداري
+        setSiteNotice(docSnap.data().siteNotice || '');
         if (docSnap.data().categories) setCategories(docSnap.data().categories);
       }
     };
@@ -322,7 +322,6 @@ export default function PublicAds() {
         </div>
       </header>
 
-      {/* النص الإداري (البانر) */}
       {siteNotice && (
         <div className="glass" style={{ maxWidth: '800px', margin: '20px auto 0', padding: '15px 20px', borderRadius: '15px', border: '1px solid rgba(59, 130, 246, 0.3)', backgroundColor: 'rgba(59, 130, 246, 0.1)', display: 'flex', alignItems: 'center', gap: '15px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
           <span style={{ fontSize: '1.5rem' }}>📢</span>
@@ -372,7 +371,8 @@ export default function PublicAds() {
           return (
           <div key={ad.id} className={`card glass ${ad.isFeatured ? 'featured-card' : ''}`} onClick={() => handleAdClick(ad)} style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: isSold ? 0.7 : 1 }}>
             
-            <div style={{ position: 'relative', overflow: 'hidden', height: '240px' }}>
+            {/* هنا صغرنا الصورة من 240px لـ 200px */}
+            <div style={{ position: 'relative', overflow: 'hidden', height: '200px' }}>
               <div className="badge" style={{ background: ad.mediaType === 'video' ? 'rgba(239, 68, 68, 0.9)' : 'rgba(59, 130, 246, 0.9)' }}>
                 {ad.mediaType === 'video' ? '🎥 فيديو' : '📸 صورة'}
               </div>
