@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { db } from '../firebase';
 import { collection, onSnapshot, query, orderBy, doc, getDoc, updateDoc, increment } from 'firebase/firestore';
+import { QRCodeSVG } from 'qrcode.react';
 
 const getYouTubeId = (url) => {
   if (!url) return null;
@@ -22,7 +23,6 @@ export default function PublicAds() {
   
   const [selectedAd, setSelectedAd] = useState(null);
   const [currentImage, setCurrentImage] = useState(null);
-
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   const [toast, setToast] = useState({ show: false, msg: '' });
@@ -90,7 +90,6 @@ export default function PublicAds() {
     }
   };
 
-  // تعديل: استخدام shortId إذا موجود، وإلا استخدام الـ id الطويل
   const handleWhatsApp = async (adTitle, adId, shortId) => {
     const displayId = shortId ? `#${shortId}` : adId;
     const text = `مرحبا، بدي أستفسر عن: ${adTitle} — رقم الإعلان: ${displayId}`;
@@ -128,20 +127,26 @@ export default function PublicAds() {
   };
 
   let filteredAds = ads.filter(ad => {
-    const matchesSearch = ad.title.toLowerCase().includes(searchTerm.trim().toLowerCase()) || 
-                          ad.location.toLowerCase().includes(searchTerm.trim().toLowerCase());
+    const term = searchTerm.trim().toLowerCase();
+    const matchesSearch = 
+      ad.title.toLowerCase().includes(term) || 
+      ad.location.toLowerCase().includes(term) ||
+      (ad.shortId && ad.shortId.toString().includes(term.replace('#', '')));
+      
     const matchesCategory = selectedCategory === 'الكل' || selectedCategory === 'المفضلة' || ad.category === selectedCategory;
     const matchesFav = selectedCategory !== 'المفضلة' || favorites.includes(ad.id);
     return matchesSearch && matchesCategory && matchesFav;
   });
 
-  if (sortBy === 'priceLow') {
-    filteredAds.sort((a, b) => a.price - b.price);
-  } else if (sortBy === 'priceHigh') {
-    filteredAds.sort((a, b) => b.price - a.price);
-  } else if (sortBy === 'views') {
-    filteredAds.sort((a, b) => (b.views || 0) - (a.views || 0));
-  }
+  filteredAds.sort((a, b) => {
+    if (a.isFeatured && !b.isFeatured) return -1;
+    if (!a.isFeatured && b.isFeatured) return 1;
+    
+    if (sortBy === 'priceLow') return a.price - b.price;
+    if (sortBy === 'priceHigh') return b.price - a.price;
+    if (sortBy === 'views') return (b.views || 0) - (a.views || 0);
+    return 0;
+  });
 
   if (loading) return (
     <div style={{ backgroundColor: '#09090b', color: 'white', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column', gap: '20px' }}>
@@ -212,6 +217,9 @@ export default function PublicAds() {
         .fav-btn { position: absolute; top: 15px; left: 15px; z-index: 30; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: all 0.3s; backdrop-filter: blur(5px); }
         .fav-btn:hover { transform: scale(1.1); background: rgba(0,0,0,0.8); }
 
+        .featured-card { border: 2px solid #f59e0b !important; box-shadow: 0 0 15px rgba(245, 158, 11, 0.2) !important; }
+        .featured-badge { position: absolute; top: 60px; right: 15px; background: linear-gradient(45deg, #f59e0b, #fbbf24); color: black; padding: 4px 10px; border-radius: 10px; font-weight: bold; font-size: 0.8rem; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px; animation: fadeIn 0.3s ease; }
         .modal-content { width: 100%; maxWidth: 600px; maxHeight: 90vh; overflowY: auto; borderRadius: 20px; position: relative; background: #18181b; border: 1px solid rgba(255,255,255,0.1); animation: slideUp 0.3s ease; }
         
@@ -247,7 +255,7 @@ export default function PublicAds() {
         <div style={{ position: 'relative', width: '100%', maxWidth: '600px' }}>
           <input 
             type="text" 
-            placeholder="ابحث عن غرض، سيارة، أو موقع..." 
+            placeholder="ابحث بالاسم، الموقع، أو رقم الإعلان..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
@@ -302,7 +310,7 @@ export default function PublicAds() {
           <div style={{ textAlign: 'center', gridColumn: '1/-1', padding: '50px 0', color: '#e4e4e7' }}>
             <svg width="60" height="60" fill="none" stroke="currentColor" strokeWidth="1" viewBox="0 0 24 24" style={{ margin: '0 auto 20px', display: 'block' }}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             <h3 style={{ fontSize: '1.5rem', margin: '0 0 10px 0' }}>ما في نتائج مطابقة</h3>
-            <p style={{ margin: 0, color: '#a1a1aa' }}>جرب تدور على كلمات مفتاحية تانية أو غير القسم.</p>
+            <p style={{ margin: 0, color: '#a1a1aa' }}>جرب تدور على كلمات مفتاحية تانية، أو تأكد من رقم الإعلان.</p>
           </div>
         ) : null}
 
@@ -312,13 +320,17 @@ export default function PublicAds() {
           const ytId = getYouTubeId(ad.mediaUrl);
           
           return (
-          <div key={ad.id} className="card glass" onClick={() => handleAdClick(ad)} style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: isSold ? 0.7 : 1 }}>
+          <div key={ad.id} className={`card glass ${ad.isFeatured ? 'featured-card' : ''}`} onClick={() => handleAdClick(ad)} style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: isSold ? 0.7 : 1 }}>
             
             <div style={{ position: 'relative', overflow: 'hidden', height: '240px' }}>
               <div className="badge" style={{ background: ad.mediaType === 'video' ? 'rgba(239, 68, 68, 0.9)' : 'rgba(59, 130, 246, 0.9)' }}>
                 {ad.mediaType === 'video' ? '🎥 فيديو' : '📸 صورة'}
               </div>
               
+              {ad.isFeatured && (
+                <div className="featured-badge">⭐ مميز</div>
+              )}
+
               <div className="fav-btn" onClick={(e) => { e.stopPropagation(); toggleFavorite(ad.id); }}>
                 <svg width="24" height="24" fill={isFav ? "#ef4444" : "none"} stroke={isFav ? "#ef4444" : "white"} strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
               </div>
@@ -396,7 +408,6 @@ export default function PublicAds() {
         )})}
       </div>
 
-      {/* النافذة المنبثقة (Modal) */}
       {selectedAd && (
         <div className="modal-overlay" onClick={() => setSelectedAd(null)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
@@ -464,15 +475,19 @@ export default function PublicAds() {
                 <p style={{ margin: 0, color: '#d4d4d8', lineHeight: '1.8', whiteSpace: 'pre-wrap' }}>{selectedAd.description}</p>
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
+              <div style={{ display: 'flex', gap: '15px', marginBottom: '15px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button 
                   className="btn-wa"
                   onClick={() => handleWhatsApp(selectedAd.title, selectedAd.id, selectedAd.shortId)}
-                  style={{ flex: 1, padding: '16px', borderRadius: '12px', border: 'none', backgroundColor: '#25D366', color: 'white', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}
+                  style={{ flex: 1, minWidth: '200px', padding: '16px', borderRadius: '12px', border: 'none', backgroundColor: '#25D366', color: 'white', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}
                 >
                   <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
                   تواصل عبر واتساب
                 </button>
+
+                <div style={{ backgroundColor: 'white', padding: '10px', borderRadius: '10px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <QRCodeSVG value={`${window.location.origin}?ad=${selectedAd.id}`} size={60} />
+                </div>
               </div>
 
               <div style={{ textAlign: 'center' }}>
