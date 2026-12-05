@@ -15,7 +15,13 @@ export default function PublicAds() {
   const [loading, setLoading] = useState(true);
   const [whatsappNumber, setWhatsappNumber] = useState("96170000000");
   const [siteNotice, setSiteNotice] = useState('');
+  const [socialInsta, setSocialInsta] = useState('');
+  const [socialFacebook, setSocialFacebook] = useState('');
+  const [socialTikTok, setSocialTikTok] = useState('');
+  
   const [searchTerm, setSearchTerm] = useState("");
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
   const [selectedCategory, setSelectedCategory] = useState("الكل");
   const [sortBy, setSortBy] = useState("newest");
   
@@ -46,6 +52,9 @@ export default function PublicAds() {
       if (docSnap.exists()) {
         if (docSnap.data().whatsappNumber) setWhatsappNumber(docSnap.data().whatsappNumber);
         setSiteNotice(docSnap.data().siteNotice || '');
+        setSocialInsta(docSnap.data().socialInsta || '');
+        setSocialFacebook(docSnap.data().socialFacebook || '');
+        setSocialTikTok(docSnap.data().socialTikTok || '');
         if (docSnap.data().categories) setCategories(docSnap.data().categories);
       }
     };
@@ -146,7 +155,12 @@ export default function PublicAds() {
       
     const matchesCategory = selectedCategory === 'الكل' || selectedCategory === 'المفضلة' || ad.category === selectedCategory;
     const matchesFav = selectedCategory !== 'المفضلة' || favorites.includes(ad.id);
-    return matchesSearch && matchesCategory && matchesFav;
+    
+    // فلترة السعر
+    const matchesMinPrice = minPrice === '' || ad.price >= Number(minPrice);
+    const matchesMaxPrice = maxPrice === '' || ad.price <= Number(maxPrice);
+
+    return matchesSearch && matchesCategory && matchesFav && matchesMinPrice && matchesMaxPrice;
   });
 
   filteredAds.sort((a, b) => {
@@ -250,26 +264,38 @@ export default function PublicAds() {
         .scroll-top { position: fixed; bottom: 30px; right: 30px; background: rgba(59, 130, 246, 0.8); color: white; border: none; width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; backdrop-filter: blur(5px); transition: all 0.3s; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
         .scroll-top:hover { background: rgba(59, 130, 246, 1); transform: scale(1.1); }
 
+        .similar-card { min-width: 120px; background: rgba(255,255,255,0.05); border-radius: 10px; padding: 10px; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); transition: all 0.2s; }
+        .similar-card:hover { background: rgba(255,255,255,0.1); border-color: #3b82f6; }
+        
+        .social-icon { color: #a1a1aa; transition: all 0.3s; }
+        .social-icon:hover { color: white; transform: scale(1.2); }
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
       `}</style>
 
       <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: '600px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: '800px', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <h1 style={{ margin: 0, fontSize: '2.2rem', fontWeight: '900', background: '-webkit-linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
             سوق الإعلانات
           </h1>
           
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="sort-select">
-            <option value="newest">الأحدث</option>
-            <option value="priceLow">الأرخص</option>
-            <option value="priceHigh">الأغلى</option>
-            <option value="views">الأكثر مشاهدة</option>
-          </select>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <input type="number" placeholder="أقل سعر $" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} style={{ width: '80px', padding: '8px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.4)', color: 'white', outline: 'none', fontFamily: 'Cairo' }} />
+            <span style={{ color: '#a1a1aa' }}>-</span>
+            <input type="number" placeholder="أعلى سعر $" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} style={{ width: '80px', padding: '8px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.4)', color: 'white', outline: 'none', fontFamily: 'Cairo' }} />
+
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="sort-select">
+              <option value="newest">الأحدث</option>
+              <option value="priceLow">الأرخص</option>
+              <option value="priceHigh">الأغلى</option>
+              <option value="views">الأكثر مشاهدة</option>
+            </select>
+          </div>
         </div>
         
-        <div style={{ position: 'relative', width: '100%', maxWidth: '600px' }}>
+        <div style={{ position: 'relative', width: '100%', maxWidth: '800px' }}>
           <input 
             type="text" 
             placeholder="ابحث بالاسم، الموقع، أو رقم الإعلان..." 
@@ -285,7 +311,7 @@ export default function PublicAds() {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', width: '100%', maxWidth: '600px', paddingBottom: '5px' }}>
+        <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', width: '100%', maxWidth: '800px', paddingBottom: '5px' }}>
           <div 
             onClick={() => setSelectedCategory('المفضلة')}
             className="category-chip" 
@@ -371,7 +397,6 @@ export default function PublicAds() {
           return (
           <div key={ad.id} className={`card glass ${ad.isFeatured ? 'featured-card' : ''}`} onClick={() => handleAdClick(ad)} style={{ borderRadius: '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: isSold ? 0.7 : 1 }}>
             
-            {/* هنا صغرنا الصورة من 240px لـ 200px */}
             <div style={{ position: 'relative', overflow: 'hidden', height: '200px' }}>
               <div className="badge" style={{ background: ad.mediaType === 'video' ? 'rgba(239, 68, 68, 0.9)' : 'rgba(59, 130, 246, 0.9)' }}>
                 {ad.mediaType === 'video' ? '🎥 فيديو' : '📸 صورة'}
@@ -470,6 +495,27 @@ export default function PublicAds() {
         )})}
       </div>
 
+      {/* Footer Social Links */}
+      {(socialInsta || socialFacebook || socialTikTok) && (
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', marginTop: '50px', marginBottom: '20px' }}>
+          {socialInsta && (
+            <a href={socialInsta} target="_blank" rel="noreferrer" className="social-icon">
+              <svg width="30" height="30" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+            </a>
+          )}
+          {socialFacebook && (
+            <a href={socialFacebook} target="_blank" rel="noreferrer" className="social-icon">
+              <svg width="30" height="30" fill="currentColor" viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/></svg>
+            </a>
+          )}
+          {socialTikTok && (
+            <a href={socialTikTok} target="_blank" rel="noreferrer" className="social-icon">
+              <svg width="30" height="30" fill="currentColor" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+            </a>
+          )}
+        </div>
+      )}
+
       {selectedAd && (
         <div className="modal-overlay" onClick={() => setSelectedAd(null)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
@@ -560,11 +606,27 @@ export default function PublicAds() {
                 </div>
               </div>
 
-              <div style={{ textAlign: 'center' }}>
+              <div style={{ textAlign: 'center', marginBottom: '20px' }}>
                 <button onClick={() => handleReport(selectedAd)} style={{ background: 'none', border: 'none', color: '#ef4444', textDecoration: 'underline', fontSize: '0.9rem', cursor: 'pointer' }}>
                   🚩 إبلاغ عن الإعلان
                 </button>
               </div>
+
+              {/* إعلانات مشابهة */}
+              {ads.filter(a => a.category === selectedAd.category && a.id !== selectedAd.id).length > 0 && (
+                <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '20px' }}>
+                  <h4 style={{ margin: '0 0 15px 0', color: '#e4e4e7', fontSize: '1.1rem' }}>إعلانات مشابهة:</h4>
+                  <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '10px' }}>
+                    {ads.filter(a => a.category === selectedAd.category && a.id !== selectedAd.id).slice(0, 4).map(simAd => (
+                      <div key={simAd.id} onClick={() => handleAdClick(simAd)} className="similar-card">
+                        <img src={simAd.mediaUrl} alt={simAd.title} style={{ width: '100%', height: '60px', objectFit: 'cover', borderRadius: '5px', marginBottom: '5px' }} />
+                        <h5 style={{ margin: '0 0 5px 0', fontSize: '0.8rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{simAd.title}</h5>
+                        <span style={{ fontSize: '0.8rem', color: '#10b981', fontWeight: 'bold' }}>${simAd.price}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
             </div>
           </div>
@@ -590,7 +652,7 @@ export default function PublicAds() {
         بدك تنزل إعلان؟ راسلنا
       </button>
       
-      <div style={{ textAlign: 'center', marginTop: '50px' }}>
+      <div style={{ textAlign: 'center', marginTop: '50px', paddingBottom: '20px' }}>
         <a href="/admin" style={{ color: '#52525b', textDecoration: 'none', fontSize: '0.9rem', transition: 'color 0.3s' }}>دخول الأدمن</a>
       </div>
     </div>
