@@ -35,7 +35,6 @@ export default function PublicAds() {
   const [currentImage, setCurrentImage] = useState(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
-  // PWA State
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showPwaBanner, setShowPwaBanner] = useState(false);
 
@@ -91,7 +90,6 @@ export default function PublicAds() {
     };
     window.addEventListener('scroll', handleScroll);
 
-    // PWA Event Listener
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
@@ -110,9 +108,7 @@ export default function PublicAds() {
     if (deferredPrompt) {
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setShowPwaBanner(false);
-      }
+      if (outcome === 'accepted') setShowPwaBanner(false);
       setDeferredPrompt(null);
     }
   };
@@ -133,7 +129,6 @@ export default function PublicAds() {
   const handleAdClick = async (ad) => {
     setSelectedAd(ad); 
     setCurrentImage(ad.mediaUrl);
-    
     router.push(`?ad=${ad.id}`, undefined, { shallow: true });
 
     let newRecent = [ad.id, ...recentAds.filter(id => id !== ad.id)].slice(0, 5);
@@ -156,6 +151,13 @@ export default function PublicAds() {
   const handleWhatsApp = async (adTitle, adId, shortId) => {
     const displayId = shortId ? `#${shortId}` : adId;
     const text = `مرحبا، بدي أستفسر عن: ${adTitle} — رقم الإعلان: ${displayId}`;
+    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  // زر الترويج (الربح)
+  const handlePromote = (ad) => {
+    const displayId = ad.shortId ? `#${ad.shortId}` : ad.id;
+    const text = `مرحبا يا أدمن، أنا صاحب الإعلان رقم ${displayId} (${ad.title}). بدي ثبّت (أروّج) إعلاني عشان يطلع أول شي. شو التكلفة وكيف بدي أدفع؟`;
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -319,6 +321,9 @@ export default function PublicAds() {
         .pwa-banner { position: fixed; bottom: 20px; right: 50%; transform: translateX(50%); background: rgba(24, 24, 27, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(59, 130, 246, 0.5); padding: 15px 20px; border-radius: 15px; display: flex; align-items: center; gap: 15px; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: slideUpFade 0.5s ease forwards; }
         .pwa-btn { background: #3b82f6; color: white; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
         .pwa-btn:hover { background: #2563eb; }
+        
+        .promote-btn { background: linear-gradient(45deg, #f59e0b, #fbbf24); color: black; border: none; padding: 8px 15px; border-radius: 10px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.3s; }
+        .promote-btn:hover { transform: scale(1.05); box-shadow: 0 0 15px rgba(245, 158, 11, 0.5); }
 
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -608,8 +613,14 @@ export default function PublicAds() {
                 </div>
               </div>
 
-              <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-                <button onClick={() => handleReport(selectedAd)} style={{ background: 'none', border: 'none', color: '#ef4444', textDecoration: 'underline', fontSize: '0.9rem', cursor: 'pointer' }}>🚩 إبلاغ عن الإعلان</button>
+              {/* زر الترويج والربح */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
+                <button onClick={() => handlePromote(selectedAd)} className="promote-btn">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                  روّج إعلانك (ثبته)
+                </button>
+                
+                <button onClick={() => handleReport(selectedAd)} style={{ background: 'none', border: 'none', color: '#ef4444', textDecoration: 'underline', fontSize: '0.9rem', cursor: 'pointer' }}>🚩 إبلاغ</button>
               </div>
 
               {ads.filter(a => a.category === selectedAd.category && a.id !== selectedAd.id).length > 0 && (
@@ -631,7 +642,6 @@ export default function PublicAds() {
         </div>
       )}
 
-      {/* PWA Install Banner */}
       {showPwaBanner && (
         <div className="pwa-banner">
           <div style={{ fontSize: '1.5rem' }}>📱</div>
