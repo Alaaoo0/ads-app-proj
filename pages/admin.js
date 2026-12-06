@@ -15,6 +15,9 @@ export default function Admin() {
     setTimeout(() => setToast({ show: false, msg: '', type: 'success' }), 3000);
   };
 
+  // إعدادات الموقع (ضفنا اسم الموقع والعنوان الفرعي)
+  const [siteTitle, setSiteTitle] = useState('سوق الإعلانات');
+  const [siteSubtitle, setSiteSubtitle] = useState('أفضل الأغراض المعروضة للبيع');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [siteNotice, setSiteNotice] = useState('');
   const [socialInsta, setSocialInsta] = useState('');
@@ -60,11 +63,14 @@ export default function Admin() {
       const docRef = doc(db, "settings", "app");
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
-        setWhatsappNumber(docSnap.data().whatsappNumber || '');
-        setSiteNotice(docSnap.data().siteNotice || '');
-        setSocialInsta(docSnap.data().socialInsta || '');
-        setSocialFacebook(docSnap.data().socialFacebook || '');
-        setSocialTikTok(docSnap.data().socialTikTok || '');
+        if (docSnap.data().siteTitle) setSiteTitle(docSnap.data().siteTitle);
+        if (docSnap.data().siteSubtitle) setSiteSubtitle(docSnap.data().siteSubtitle);
+        if (docSnap.data().whatsappNumber) setWhatsappNumber(docSnap.data().whatsappNumber);
+        if (docSnap.data().siteNotice) setSiteNotice(docSnap.data().siteNotice);
+        if (docSnap.data().socialInsta) setSocialInsta(docSnap.data().socialInsta);
+        if (docSnap.data().socialFacebook) setSocialFacebook(docSnap.data().socialFacebook);
+        if (docSnap.data().socialTikTok) setSocialTikTok(docSnap.data().socialTikTok);
+        
         if (docSnap.data().categories) {
           setCategories(docSnap.data().categories);
           setAdCategory(docSnap.data().categories[0] || 'أخرى');
@@ -92,7 +98,13 @@ export default function Admin() {
     setIsSavingSettings(true);
     try {
       await setDoc(doc(db, "settings", "app"), { 
-        whatsappNumber, siteNotice, socialInsta, socialFacebook, socialTikTok
+        siteTitle, 
+        siteSubtitle, 
+        whatsappNumber, 
+        siteNotice, 
+        socialInsta, 
+        socialFacebook, 
+        socialTikTok
       }, { merge: true });
       showToast('تم حفظ الإعدادات بنجاح!', 'success');
     } catch (err) {
@@ -220,7 +232,6 @@ export default function Admin() {
     }
   };
 
-  // تصدير CSV
   const handleExportCSV = () => {
     const headers = ['رقم الإعلان', 'العنوان', 'السعر', 'القسم', 'الموقع', 'الحالة', 'المشاهدات', 'التاريخ'];
     const csvRows = ads.map(ad => [
@@ -235,7 +246,7 @@ export default function Admin() {
     ]);
     
     const csvContent = [headers.join(','), ...csvRows.map(row => row.join(','))].join('\n');
-    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' }); // BOM for Arabic support in Excel
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -360,11 +371,23 @@ export default function Admin() {
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
             <h2 style={{ marginTop: 0, color: '#f59e0b' }}>⚙️ إعدادات الموقع</h2>
             <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-              <input type="text" placeholder="رقم الواتساب" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
-              <textarea placeholder="رسالة أعلى الموقع" value={siteNotice} onChange={(e) => setSiteNotice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '60px' }} />
+              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>اسم التطبيق (العنوان الرئيسي):</label>
+              <input type="text" value={siteTitle} onChange={(e) => setSiteTitle(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
+
+              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>العنوان الفرعي:</label>
+              <input type="text" value={siteSubtitle} onChange={(e) => setSiteSubtitle(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
+
+              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>رقم الواتساب:</label>
+              <input type="text" placeholder="مثلاً: 96170123456" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} required />
+              
+              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>رسالة أعلى الموقع (اختياري):</label>
+              <textarea placeholder="مثلاً: أهلاً بكم..." value={siteNotice} onChange={(e) => setSiteNotice(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white', minHeight: '60px' }} />
+
+              <label style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>روابط السوشيال ميديا (تظهر بالأسفل):</label>
               <input type="url" placeholder="رابط الانستغرام" value={socialInsta} onChange={(e) => setSocialInsta(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
               <input type="url" placeholder="رابط الفيسبوك" value={socialFacebook} onChange={(e) => setSocialFacebook(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
               <input type="url" placeholder="رابط التيك توك" value={socialTikTok} onChange={(e) => setSocialTikTok(e.target.value)} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: 'white' }} />
+
               <button type="submit" disabled={isSavingSettings} style={{ padding: '10px', borderRadius: '8px', border: 'none', backgroundColor: '#f59e0b', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>
                 {isSavingSettings ? 'جاري الحفظ...' : 'تحديث الإعدادات'}
               </button>
