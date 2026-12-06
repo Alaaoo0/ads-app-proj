@@ -16,7 +16,6 @@ export default function PublicAds() {
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(true);
   
-  // متغيرات الإعدادات
   const [siteTitle, setSiteTitle] = useState('سوق الإعلانات');
   const [siteSubtitle, setSiteSubtitle] = useState('أفضل الأغراض المعروضة للبيع');
   const [whatsappNumber, setWhatsappNumber] = useState("96170000000");
@@ -42,6 +41,10 @@ export default function PublicAds() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showPwaBanner, setShowPwaBanner] = useState(false);
 
+  // حالة الـ QR للتطبيق
+  const [showAppQr, setShowAppQr] = useState(false);
+  const [appUrl, setAppUrl] = useState('');
+
   const [toast, setToast] = useState({ show: false, msg: '' });
   const showToast = (msg) => {
     setToast({ show: true, msg });
@@ -49,6 +52,8 @@ export default function PublicAds() {
   };
 
   useEffect(() => {
+    setAppUrl(window.location.origin);
+
     const savedFavs = JSON.parse(localStorage.getItem('fav_ads') || '[]');
     setFavorites(savedFavs);
     
@@ -196,6 +201,11 @@ export default function PublicAds() {
     }
   };
 
+  const copyAppLink = () => {
+    navigator.clipboard.writeText(appUrl);
+    showToast('تم نسخ رابط التطبيق!');
+  };
+
   let filteredAds = ads.filter(ad => {
     const term = searchTerm.trim().toLowerCase();
     const matchesSearch = 
@@ -329,6 +339,9 @@ export default function PublicAds() {
         
         .promote-btn { background: linear-gradient(45deg, #f59e0b, #fbbf24); color: black; border: none; padding: 8px 15px; border-radius: 10px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.3s; }
         .promote-btn:hover { transform: scale(1.05); box-shadow: 0 0 15px rgba(245, 158, 11, 0.5); }
+        
+        .share-app-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 8px 12px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 5px; font-weight: bold; font-size: 0.85rem; transition: all 0.3s; }
+        .share-app-btn:hover { background: rgba(255,255,255,0.2); transform: scale(1.05); }
 
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -338,7 +351,6 @@ export default function PublicAds() {
       <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: '800px', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           
-          {/* هنا صار الاسم ديناميكي */}
           <div>
             <h1 style={{ margin: 0, fontSize: '2.2rem', fontWeight: '900', background: '-webkit-linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
               {siteTitle}
@@ -347,6 +359,11 @@ export default function PublicAds() {
           </div>
           
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <button onClick={() => setShowAppQr(true)} className="share-app-btn" title="مشاركة التطبيق">
+              <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+              QR التطبيق
+            </button>
+            
             <input type="number" placeholder="أقل سعر $" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} style={{ width: '80px', padding: '8px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.4)', color: 'white', outline: 'none', fontFamily: 'Cairo' }} />
             <span style={{ color: '#a1a1aa' }}>-</span>
             <input type="number" placeholder="أعلى سعر $" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} style={{ width: '80px', padding: '8px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.4)', color: 'white', outline: 'none', fontFamily: 'Cairo' }} />
@@ -531,6 +548,30 @@ export default function PublicAds() {
           </div>
         )})}
       </div>
+
+      {/* نافذة QR التطبيق */}
+      {showAppQr && (
+        <div className="modal-overlay" onClick={() => setShowAppQr(false)}>
+          <div className="modal-content" style={{ maxWidth: '400px', textAlign: 'center', padding: '30px' }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginTop: 0, color: '#3b82f6' }}>📱 شارك التطبيق</h2>
+            <p style={{ color: '#a1a1aa', fontSize: '0.9rem', marginBottom: '20px' }}>امسح الرمز بكاميرا تلفونك أو شارك الرابط مع أصحابك.</p>
+            
+            <div style={{ backgroundColor: 'white', padding: '20px', borderRadius: '15px', display: 'inline-block', marginBottom: '20px', boxShadow: '0 10px 25px rgba(0,0,0,0.5)' }}>
+              {appUrl && <QRCodeSVG value={appUrl} size={200} />}
+            </div>
+            
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+              <button onClick={copyAppLink} style={{ padding: '12px 20px', borderRadius: '10px', border: 'none', backgroundColor: '#3b82f6', color: 'white', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                نسخ الرابط
+              </button>
+              <button onClick={() => setShowAppQr(false)} style={{ padding: '12px 20px', borderRadius: '10px', border: '1px solid #ef4444', backgroundColor: 'transparent', color: '#ef4444', fontWeight: 'bold', cursor: 'pointer' }}>
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {(socialInsta || socialFacebook || socialTikTok) && (
         <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', marginTop: '50px', marginBottom: '20px' }}>
