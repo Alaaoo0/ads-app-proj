@@ -15,6 +15,10 @@ export default function PublicAds() {
   const router = useRouter();
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(true);
+  
+  // متغيرات الإعدادات
+  const [siteTitle, setSiteTitle] = useState('سوق الإعلانات');
+  const [siteSubtitle, setSiteSubtitle] = useState('أفضل الأغراض المعروضة للبيع');
   const [whatsappNumber, setWhatsappNumber] = useState("96170000000");
   const [siteNotice, setSiteNotice] = useState('');
   const [socialInsta, setSocialInsta] = useState('');
@@ -55,11 +59,13 @@ export default function PublicAds() {
       const docRef = doc(db, "settings", "app");
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
+        if (docSnap.data().siteTitle) setSiteTitle(docSnap.data().siteTitle);
+        if (docSnap.data().siteSubtitle) setSiteSubtitle(docSnap.data().siteSubtitle);
         if (docSnap.data().whatsappNumber) setWhatsappNumber(docSnap.data().whatsappNumber);
-        setSiteNotice(docSnap.data().siteNotice || '');
-        setSocialInsta(docSnap.data().socialInsta || '');
-        setSocialFacebook(docSnap.data().socialFacebook || '');
-        setSocialTikTok(docSnap.data().socialTikTok || '');
+        if (docSnap.data().siteNotice) setSiteNotice(docSnap.data().siteNotice);
+        if (docSnap.data().socialInsta) setSocialInsta(docSnap.data().socialInsta);
+        if (docSnap.data().socialFacebook) setSocialFacebook(docSnap.data().socialFacebook);
+        if (docSnap.data().socialTikTok) setSocialTikTok(docSnap.data().socialTikTok);
         if (docSnap.data().categories) setCategories(docSnap.data().categories);
       }
     };
@@ -331,9 +337,14 @@ export default function PublicAds() {
 
       <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '15px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: '800px', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <h1 style={{ margin: 0, fontSize: '2.2rem', fontWeight: '900', background: '-webkit-linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
-            سوق الإعلانات
-          </h1>
+          
+          {/* هنا صار الاسم ديناميكي */}
+          <div>
+            <h1 style={{ margin: 0, fontSize: '2.2rem', fontWeight: '900', background: '-webkit-linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-1px' }}>
+              {siteTitle}
+            </h1>
+            <p style={{ margin: 0, fontSize: '0.9rem', color: '#a1a1aa', fontWeight: 'bold' }}>{siteSubtitle}</p>
+          </div>
           
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
             <input type="number" placeholder="أقل سعر $" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} style={{ width: '80px', padding: '8px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.4)', color: 'white', outline: 'none', fontFamily: 'Cairo' }} />
