@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { auth, db } from '../firebase';
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth';
 import { collection, addDoc, serverTimestamp, onSnapshot, query, orderBy, deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { QRCodeSVG } from 'qrcode.react';
 
 export default function Admin() {
   const [user, setUser] = useState(null);
@@ -15,7 +16,7 @@ export default function Admin() {
     setTimeout(() => setToast({ show: false, msg: '', type: 'success' }), 3000);
   };
 
-  // إعدادات الموقع (ضفنا اسم الموقع والعنوان الفرعي)
+  // إعدادات الموقع
   const [siteTitle, setSiteTitle] = useState('سوق الإعلانات');
   const [siteSubtitle, setSiteSubtitle] = useState('أفضل الأغراض المعروضة للبيع');
   const [whatsappNumber, setWhatsappNumber] = useState('');
@@ -43,8 +44,13 @@ export default function Admin() {
   const [editingAd, setEditingAd] = useState(null);
   const [ads, setAds] = useState([]);
   const [adminSearchTerm, setAdminSearchTerm] = useState('');
+  
+  // رابط التطبيق للـ QR
+  const [appUrl, setAppUrl] = useState('');
 
   useEffect(() => {
+    setAppUrl(window.location.origin);
+
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
     });
@@ -98,13 +104,7 @@ export default function Admin() {
     setIsSavingSettings(true);
     try {
       await setDoc(doc(db, "settings", "app"), { 
-        siteTitle, 
-        siteSubtitle, 
-        whatsappNumber, 
-        siteNotice, 
-        socialInsta, 
-        socialFacebook, 
-        socialTikTok
+        siteTitle, siteSubtitle, whatsappNumber, siteNotice, socialInsta, socialFacebook, socialTikTok
       }, { merge: true });
       showToast('تم حفظ الإعدادات بنجاح!', 'success');
     } catch (err) {
@@ -368,6 +368,16 @@ export default function Admin() {
       <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
         <div style={{ flex: '1', minWidth: '300px', display: 'flex', flexDirection: 'column', gap: '30px' }}>
           
+          {/* كارت الـ QR */}
+          <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155', textAlign: 'center' }}>
+            <h2 style={{ marginTop: 0, color: '#3b82f6' }}>📱 رمز الـ QR للتطبيق</h2>
+            <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '20px' }}>اطبع هذا الرمز وعلقه في محلك أو شاركه مع زبائنك.</p>
+            <div style={{ backgroundColor: 'white', padding: '15px', borderRadius: '10px', display: 'inline-block', boxShadow: '0 10px 25px rgba(0,0,0,0.5)' }}>
+              {appUrl && <QRCodeSVG value={appUrl} size={180} />}
+            </div>
+            <p style={{ margin: '15px 0 0 0', fontSize: '0.9rem', color: '#60a5fa', fontWeight: 'bold', wordBreak: 'break-all' }}>{appUrl}</p>
+          </div>
+
           <div style={{ backgroundColor: '#1e293b', padding: '25px', borderRadius: '12px', border: '1px solid #334155' }}>
             <h2 style={{ marginTop: 0, color: '#f59e0b' }}>⚙️ إعدادات الموقع</h2>
             <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
